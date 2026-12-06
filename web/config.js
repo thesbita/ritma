@@ -1,0 +1,1 @@
+window.RITMA_CONFIG={url:'https://xfmghysrgeowwbykhzmr.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhmbWdoeXNyZ2Vvd3dieWtoem1yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzY4OTIsImV4cCI6MjExMjAxMjg5Mn0.kr0xLnsoaq9vfvpOJ2edBiraL-KyqH_KWSJU7QaZT8Q'};

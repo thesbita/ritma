@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RITMA</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3a2214"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RITMA">
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo, claro, preciso — um diário de bordo pessoal, sem cara de hospital
+   IDEA: uma página de agenda limpa onde a curva do dia é a protagonista
+   PICTURE: a curva do efeito, grande, numa folha branca com uma única cor de destaque
+   COLOUR+TYPE: neutros frios + um índigo de destaque, que segue o modo claro/escuro do sistema
+   LAYOUT: barra lateral leve no desktop, barra inferior no celular, cartões com borda fina */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f5f6f8,#0e1014);--panel:light-dark(#ffffff,#171a20);--panel2:light-dark(#f0f2f5,#1e222a);
+ --ink:light-dark(#15171c,#eceef3);--soft:light-dark(#5d6270,#9aa1b0);--line:light-dark(#e2e4ea,#2a2f39);--line2:light-dark(#cfd3db,#3a404c);
+ --acc:light-dark(#3a4ed8,#8c9cff);--acc-soft:light-dark(#eaedfd,#22274a);--on-acc:light-dark(#ffffff,#0e1014);
+ --caf:light-dark(#b0611c,#e3a466);--bed:light-dark(#0f8577,#5fd1c1);--ok:light-dark(#1d7a45,#78d39b);--warn:light-dark(#b23c17,#ff9b72);--mid:light-dark(#8a6a00,#e5c45a);
+ --shadow:light-dark(0 1px 2px rgb(20 24 40/.05),0 1px 2px rgb(0 0 0/.4));--r:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+em{font-style:normal;color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+#side{background:var(--panel);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:22px 14px;gap:2px;overflow:auto}
+#side .brand{font-size:26px;font-weight:800;letter-spacing:.02em;margin:0 10px}#side .brand::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:4px}
+#side .tag{color:var(--soft);margin:0 10px 20px;font-size:13px}
+.nv{display:flex;align-items:center;gap:10px;min-height:42px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:600;color:var(--soft)}
+.nv svg{width:20px;height:20px;flex:none}
+.nv:hover{background:var(--panel2);color:var(--ink)}.nv[aria-current=page]{background:var(--acc-soft);color:var(--acc)}
+#side .foot{margin-top:auto;font-size:12px;color:var(--soft);display:grid;gap:8px;padding:0 10px}
+#top{display:none}#tabbar{display:none}
+main{padding:0 0 40px;min-height:100vh}
+@media(max-width:900px){#app{grid-template-columns:1fr}#side{display:none}
+ #top{display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 16px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+ #top b{font-size:20px;font-weight:800;letter-spacing:.02em}#top i{font-style:normal;font-size:13px;color:var(--soft)}@media(max-width:430px){#top i{display:none}}#top .sync{margin-left:auto;font-size:12px;color:var(--soft)}
+ #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:4px 4px max(4px,env(safe-area-inset-bottom));z-index:20;border-top:1px solid var(--line)}
+ #tabbar .nv{flex-direction:column;gap:2px;font-size:11px;justify-content:center;padding:6px 2px}#tabbar .nv[aria-current=page]{background:none}
+ #tabbar .plus{background:var(--acc);color:var(--on-acc);border-radius:50%;width:50px;height:50px;margin:-14px auto 0;justify-content:center;box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 35%,transparent)}
+ #tabbar .plus:hover{background:var(--acc);color:var(--on-acc)}
+ main{padding-bottom:110px}}
+.band{padding:clamp(22px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.pagehead{display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px;margin-bottom:22px}
+.pagehead h1{font-size:clamp(32px,4.6vw,46px)}
+.pagehead p{margin:0;color:var(--soft);max-width:62ch}
+.sticker{display:inline-block;background:var(--acc-soft);color:var(--acc);font-weight:700;font-size:12px;padding:4px 10px;border-radius:99px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;position:relative}
+.card h3{font-size:19px;margin-bottom:10px}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);cursor:pointer;font-weight:650;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--panel2)}
+.btn svg{width:18px;height:18px}
+.btn.pri{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}.btn.pri:hover{background:color-mix(in srgb,var(--acc) 88%,var(--ink))}
+.btn.ghost{background:none;border-color:transparent}.btn.ghost:hover{background:var(--panel2)}.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.danger{color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--soft)}.small{font-size:13px}
+.stat b{display:block;font-size:clamp(28px,3.6vw,36px);font-weight:750;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat b small{font-size:16px;font-weight:600;color:var(--soft)}
+.stat span{font-size:14px;color:var(--soft)}
+.note{border-radius:10px;padding:10px 14px;background:var(--acc-soft);font-size:14px}
+.empty{border:1px dashed var(--line2);border-radius:var(--r);padding:22px;text-align:center;color:var(--soft)}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.sm{min-height:210px}
+svg text{font-family:Archivo,sans-serif;font-size:11px;fill:var(--soft)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--soft);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line2);vertical-align:-1px;margin-right:6px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap}
+.ev-a{color:var(--ok)}.ev-b{color:var(--mid)}.ev-c{color:var(--caf)}.ev-d{color:var(--soft)}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.toggle input{width:22px;height:22px;accent-color:var(--acc)}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px;margin:8px 0}
+.bar i{display:block;height:10px;background:var(--acc);border-radius:99px}
+.bar s{text-decoration:none;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+.hero{padding-bottom:8px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(34px,4.4vw,56px)}
+.hero .meta{font-size:16px;color:var(--soft);margin:10px 0 14px}
+.hero .paper{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 10px 4px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:10px;color:var(--soft)}
+.phases li{list-style:none;display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.phases li b{font-weight:700;font-size:15px}
+.phases .t{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+@media(max-width:600px){.phases li{grid-template-columns:1fr}}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer;font-weight:700;min-height:88px;text-align:left;transition:border-color .15s,background .15s}
+.tile:hover{border-color:var(--acc);background:var(--acc-soft)}
+.tile svg{width:26px;height:26px;color:var(--acc)}
+.sheet{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px}
+.sheet[hidden]{display:none}
+.scrim{position:absolute;inset:0;background:rgb(10 12 18/.45);backdrop-filter:blur(2px)}
+.panelx{position:relative;width:min(620px,100%);max-height:min(90vh,900px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px rgb(0 0 0/.25);overflow:hidden}
+.panelx header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.panelx header h2{font-size:20px;flex:1}
+.x{width:44px;height:44px;border:0;background:none;color:var(--soft);font-size:26px;cursor:pointer;border-radius:10px}.x:hover{background:var(--panel2)}
+.panelx .body{padding:18px;overflow:auto;display:grid;gap:16px}
+.panelx footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:600px){.sheet{padding:0;place-items:end stretch}.panelx{width:100%;max-height:92vh;border-radius:18px 18px 0 0}}
+label.f{display:grid;gap:6px;font-weight:650;font-size:14px}
+label.f small{font-weight:400;color:var(--soft)}
+.f input:not([type=checkbox]):not([type=radio]),.f select,.f textarea{font-size:16px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);min-height:44px;width:100%}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+fieldset{border:0;padding:0;margin:0}fieldset legend{font-weight:650;font-size:14px;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0}
+.chips span{display:inline-flex;align-items:center;min-height:38px;min-width:40px;justify-content:center;padding:4px 12px;border:1px solid var(--line2);border-radius:99px;background:var(--panel);cursor:pointer;font-weight:600;font-size:14px}
+.chips input:checked+span{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.chips input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.scale{display:grid;grid-template-columns:minmax(0,9em) auto;gap:8px 10px;align-items:center}
+@media(max-width:420px){.scale{grid-template-columns:1fr}}
+details summary{cursor:pointer;font-weight:650;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:min(380px,calc(100% - 32px))}
+@media(max-width:900px){#toasts{bottom:96px}}
+.toast{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgb(0 0 0/.2);font-size:14px;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(12px);opacity:0}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:12px;color:var(--soft);text-align:center;padding:4px 0}
+.day{min-height:72px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px}
+.day:hover{border-color:var(--line2)}
+.day.out{opacity:.35}.day.today b{color:var(--acc)}.day[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
+.day b{font-size:14px}.day .ps{display:flex;flex-wrap:wrap;gap:2px}.day .ps svg{width:16px;height:16px}
+.day .dot{width:6px;height:6px;border-radius:50%;background:var(--soft)}
+@media(max-width:600px){.day{min-height:52px;padding:4px}.day .ps svg{width:12px;height:12px}}
+.year{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.mini i{aspect-ratio:1;border-radius:2px;background:var(--panel2)}.mini i.on{background:var(--acc)}
+.entry{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.entry svg{width:22px;height:22px;color:var(--acc)}
+.lab{columns:2 380px;column-gap:16px}.lab .card{break-inside:avoid;margin-bottom:16px}
+.lab h3{font-size:20px;margin:4px 0 8px}
+.lab dl{margin:10px 0 0;display:grid;gap:8px}.lab dt{font-weight:700;font-size:13px}.lab dd{margin:0;font-size:15px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px}.cats .btn{flex:none;border-radius:99px}
+.welcome{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--bg)}
+.welcome .l{padding:clamp(28px,6vw,80px);display:flex;flex-direction:column;justify-content:center;gap:18px}
+.welcome h1{font-size:clamp(56px,9vw,112px);font-weight:800;letter-spacing:-.03em;line-height:.95}.welcome h1 span{color:var(--acc)}
+.welcome h2{font-size:clamp(22px,2.6vw,32px);font-weight:600;color:var(--soft)}
+.welcome .r{position:relative;background:var(--acc-soft);overflow:hidden}
+.welcome .r svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:820px){.welcome{grid-template-columns:1fr}.welcome .r{min-height:280px;order:-1}}
+.steps{display:flex;gap:6px;margin-bottom:14px}.steps i{height:4px;border-radius:99px;flex:1;background:var(--line)}.steps i.on{background:var(--acc)}
+/* ===== EDITORIAL MODERNISTA =====
+   VOICE: revista independente de saúde mental — calorosa, gráfica, confiante
+   IDEA: cada tela é uma página de revista impressa em papel com grão
+   PICTURE: a curva do dia como ilustração de capa, em azul empoeirado sobre papel
+   COLOUR+TYPE: papel, marrom-café, rosa-chiclete, azul empoeirado, mostarda; Archivo pesado/condensado + Instrument Serif itálico
+   LAYOUT: faixa rosa no topo, títulos grandes e apertados, caixas de destaque recortadas */
+:root{
+ --bg:light-dark(#ece7df,#17110d);--panel:light-dark(#f6f2eb,#211913);--panel2:light-dark(#e3dccf,#2c221b);
+ --ink:light-dark(#3a2214,#f1e7da);--soft:light-dark(#6e5b4c,#bba895);--line:light-dark(#d5ccbe,#3b2f26);--line2:light-dark(#b4a794,#5a4a3d);
+ --acc:light-dark(#34579b,#a6bdf0);--acc-soft:light-dark(#dfe5f1,#27304a);--on-acc:light-dark(#f6f2eb,#17110d);
+ --pink:#f5a9cf;--pink2:light-dark(#f9cde2,#5a2a42);--mustard:light-dark(#d79b22,#efc05a);--sage:light-dark(#3f5a46,#a9c7ae);
+ --caf:light-dark(#b07a12,#efc05a);--bed:light-dark(#3f6a4c,#a9c7ae);--r:4px;--shadow:none}
+body{font-family:Archivo,system-ui,sans-serif;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .28 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+h1,h2,h3{font-family:Archivo,sans-serif;font-weight:800;letter-spacing:-.045em;line-height:.92;color:var(--ink)}
+em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;color:var(--acc)}
+h1 em,h2 em{font-size:1.08em}
+.strip{display:flex;justify-content:space-between;gap:16px;background:var(--pink);color:#3a2214;font-weight:700;letter-spacing:.06em;font-size:13px;padding:7px max(4vw,16px);text-transform:uppercase;font-stretch:110%}
+.strip span:nth-child(n+2){display:none}@media(min-width:700px){.strip span:nth-child(-n+3){display:inline}}
+.star{display:inline-block;width:.7em;height:.7em;vertical-align:.08em;margin-right:.18em;filter:blur(1.5px)}
+#side{background:var(--panel);border-right:1.5px solid var(--ink)}
+#side .brand{font-size:34px;font-weight:900;letter-spacing:-.05em;color:var(--ink)}#side .brand::after{background:var(--pink);width:11px;height:11px}
+#side .tag{font-family:"Instrument Serif",serif;font-style:italic;font-size:17px}
+.nv{border-radius:0;color:var(--ink);font-weight:650}.nv:hover{background:var(--panel2)}
+.nv[aria-current=page]{background:var(--pink);color:#3a2214}
+#tabbar{border-top:1.5px solid var(--ink)}#tabbar .nv[aria-current=page]{color:var(--acc);background:none}
+#tabbar .plus{background:var(--ink);color:var(--bg);box-shadow:3px 3px 0 var(--pink)}#tabbar .plus:hover{background:var(--ink);color:var(--bg)}
+#top{border-bottom:1.5px solid var(--ink)}#top b{font-weight:900;letter-spacing:-.05em;font-size:24px}#top i{font-family:"Instrument Serif",serif;font-style:italic;font-size:15px}
+.pagehead h1{font-size:clamp(42px,7vw,84px)}
+.pagehead p{font-size:17px}
+.card{border:1.5px solid var(--ink);border-radius:var(--r)}
+.card h3{font-size:24px;letter-spacing:-.04em}
+.btn{border:1.5px solid var(--ink);border-radius:999px;font-weight:700;white-space:nowrap;flex:none}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.pri:hover{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.ghost{border-color:transparent}
+.sticker{background:var(--ink);color:var(--bg);border-radius:0;font-weight:700;font-family:"Instrument Serif",serif;font-style:italic;font-size:17px;padding:2px 10px}
+.note{border-radius:0;background:var(--pink2);border-left:4px solid var(--pink)}
+.stat b{font-weight:900;letter-spacing:-.05em;font-size:clamp(36px,4.6vw,52px)}
+.stat b small{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;font-size:22px}
+.tile{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--panel)}.tile svg{color:var(--ink)}
+.tile:nth-child(4n+1){background:var(--pink2)}.tile:nth-child(4n+3){background:var(--acc-soft)}
+.tile:hover{border-color:var(--acc);background:var(--panel2)}
+.hero h1{font-size:clamp(44px,6vw,86px)}
+.hero .paper{border:1.5px solid var(--ink);border-radius:var(--r);box-shadow:8px 8px 0 var(--pink)}
+.chips span{border:1.5px solid var(--ink)}.chips input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.f input:not([type=checkbox]):not([type=radio]),.f select,.f textarea{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--panel)}
+.panelx{border:1.5px solid var(--ink);border-radius:var(--r);box-shadow:10px 10px 0 var(--pink)}
+.panelx header{background:var(--pink);color:#3a2214;border-bottom:1.5px solid var(--ink)}.panelx header h2{font-size:28px;color:#3a2214}.x{color:#3a2214}
+@media(max-width:600px){.panelx{border-radius:0}}
+.toast{background:var(--ink);color:var(--bg);border-radius:0;box-shadow:4px 4px 0 var(--pink)}.toast .tt{display:flex;align-items:center;gap:4px;font-weight:900;letter-spacing:-.03em;margin-bottom:2px}.toast .star{filter:none;width:14px;height:14px}
+.day{border-radius:0;border-color:var(--line2)}.day[aria-pressed=true]{background:var(--pink2);border-color:var(--ink)}.day.today b{color:var(--acc)}
+.mini i.on{background:var(--acc)}
+.bar i{border-radius:0;height:12px}
+.pill{border-radius:0}
+.steps i{border-radius:0;height:6px}.steps i.on{background:var(--pink)}
+.lab h3{font-size:26px}
+.welcome{background:transparent}
+.welcome h1{font-size:clamp(80px,13vw,170px);font-weight:900;letter-spacing:-.07em}.welcome h1 span{color:var(--pink)}
+.welcome h2{color:var(--ink);font-weight:800;letter-spacing:-.04em;font-size:clamp(28px,3.4vw,44px)}
+.welcome .r{background:var(--acc)}
+.hl{background:var(--ink);color:var(--bg);padding:0 .2em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+details summary{color:var(--ink)}
+.credit{text-align:center;font-size:13px;color:var(--soft);padding:18px 16px 26px;border-top:1.5px solid var(--line)}.credit b{color:var(--ink);font-weight:800}@media(max-width:900px){main{padding-bottom:24px!important}.credit{padding-bottom:110px}}</style>
+</head>
+<body>
+<div id="app">
+<aside id="side" aria-label="Navegação">
+ <p class="brand">RITMA</p><p class="tag">Understand your rhythm.</p>
+ <div id="sidenav"></div>
+ <div class="foot"><span id="sync1">Conectando…</span><span id="inst1"></span></div>
+</aside>
+<div>
+<header id="top"><b>RITMA</b><i>Understand your rhythm.</i><span class="sync" id="sync2"></span></header>
+<div class="strip" aria-hidden="true"><span>RITMA.diário</span><span>understand your rhythm</span><span>RITMA.diário</span></div>
+<main id="main"><div class="band"><p class="muted">Abrindo o RITMA…</p></div></main>
+<footer class="credit">Desenvolvido por <b>Emanuelle Thesbita</b> · 2026</footer>
+</div>
+</div>
+<nav id="tabbar" aria-label="Navegação"></nav>
+
+
+
+
+<div id="sheet" class="sheet" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const H=3600e3;
+const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=d=>{d=new Date(d);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dtl=d=>dk(d)+'T'+hm(d);
+const at=(day,tm)=>new Date(day+'T'+(tm||'00:00')).getTime();
+const fmtH=h=>{if(h<1)return Math.round(h*60)+' min';const m=Math.round((h%1)*60);return Math.floor(h)+'h'+(m?pad(m):'')};
+const rng=(t,a)=>hm(t+a[0]*H)+'–'+hm(t+a[1]*H);
+const nid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>v===''||v==null?null:Number(v);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const r1=v=>v==null?'—':(Math.round(v*10)/10).toLocaleString('pt-BR');
+const dayName=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+const STAR=`<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6 5.6 21.1 7 14l-5.3-5 7.2-.9z" style="fill:var(--pink)"/></svg>`;
+const COLORS=['#4f72c0','#e06aa6','#d79b22','#5c8a68','#b8703f'];const OLDC3=['#34579b','#e06aa6','#d79b22','#3f6a4c','#9a5a32'];const OLDC=['#ff2e8a','#b8735a','#4b5bd6','#7d8f2c','#f2782e'],OLDC2=['#4f63e6','#e0567a','#14998a','#d18a1d','#8b62d9'];
+const fixC=d=>{Object.values(d).forEach(m=>{if(m.type==='med'){let i=OLDC.indexOf(m.color);if(i<0)i=OLDC2.indexOf(m.color);if(i<0)i=OLDC3.indexOf(m.color);if(i>=0)m.color=COLORS[i]}});return d};
+
+/* ---------- ícones ---------- */
+const I={
+ pill:c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-35 12 12)"><rect x="3" y="8" width="18" height="8" rx="4" style="fill:${c||'var(--acc)'}" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v8" stroke="currentColor" stroke-width="1.6"/><rect x="12" y="8" width="9" height="8" rx="4" style="fill:var(--panel)" fill-opacity=".7"/></g></svg>`,
+ cup:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" style="fill:var(--acc-soft)"/><path d="M16 11h2a2.5 2.5 0 0 1 0 5h-2M8 3c-1 1 1 2 0 4M12 3c-1 1 1 2 0 4"/></svg>`,
+ moon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 15A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 11z" style="fill:var(--acc-soft)"/><path d="M17 4v3M15.5 5.5h3"/></svg>`,
+ fork:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="13" cy="13" r="7" style="fill:var(--acc-soft)"/><path d="M5 3v6a2 2 0 0 0 2 2v10M9 3v6M7 3v4"/></svg>`,
+ run:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="15" cy="4.5" r="2" fill="currentColor"/><path d="M9 21l3-6 3 2 1 4M6 12l3-4 4 1 2 4 3 1M13 9l-1 6"/></svg>`,
+ spark:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>`,
+ drop:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" style="fill:var(--acc-soft)"/></svg>`,
+ home:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>`,
+ wave:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 18c4 0 4-12 8-12s4 9 7 9 3-4 5-4"/></svg>`,
+ plus:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>`,
+ cal:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`,
+ dots:`<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
+ chart:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>`,
+ book:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z"/></svg>`,
+ bell:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>`,
+ gear:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>`,
+ user:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5"/></svg>`,
+ leaf:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/></svg>`
+};
+
+/* ---------- farmacologia de referência ---------- */
+const LN2=Math.LN2;
+const SRC={
+ vyv:['Bula Vyvanse (lisdexanfetamina) — FDA, 2025','https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/021977s054%2C208510s011lbl.pdf'],
+ con:['Farmacocinética do Concerta — Johnson & Johnson Medical','https://www.jnjmedicalconnect.com/products/concerta/medical-content/pharmacokinetics-of-concerta'],
+ conl:['Bula Concerta — FDA, 2026','https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/021121s34s40s45lbl.pdf'],
+ rla:['Bula Ritalin LA — FDA (arquivo)','https://webarchive.library.unt.edu/web/20090513133910/http:/www.fda.gov/medwatch/SAFETY/2007/Apr_PI/RitalinLA_PI.pdf'],
+ mph:['Farmacocinética das formulações de metilfenidato — Cleveland Clinic (adaptado das bulas)','https://www.clevelandclinicmeded.com/medicalpubs/pharmacy/novdec2000/concertatable2.htm'],
+ fdacaf:['Spilling the Beans: How Much Caffeine is Too Much? — FDA','https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much'],
+ efsa:['Scientific Opinion on the safety of caffeine — EFSA, 2015','https://www.efsa.europa.eu/en/efsajournal/pub/4102'],
+ port344:['Portaria SVS/MS nº 344/1998 (controle especial) — Ministério da Saúde','https://bvsms.saude.gov.br/bvs/saudelegis/svs/1998/prt0344_12_05_1998_rep.html'],
+ anvisa:['Bulário eletrônico — ANVISA','https://consultas.anvisa.gov.br/#/bulario/'],
+ pmTol:['PubMed: tolerância aguda ao metilfenidato','https://pubmed.ncbi.nlm.nih.gov/?term=methylphenidate+acute+tolerance'],
+ pmEx:['PubMed: exercício e funções executivas (metanálises)','https://pubmed.ncbi.nlm.nih.gov/?term=acute+exercise+executive+function+meta-analysis'],
+ pmHol:['PubMed: pausas terapêuticas em estimulantes para TDAH','https://pubmed.ncbi.nlm.nih.gov/?term=drug+holiday+ADHD+stimulant'],
+ pmEtoh:['PubMed: metilfenidato e álcool (etilfenidato)','https://pubmed.ncbi.nlm.nih.gov/?term=methylphenidate+ethanol+ethylphenidate'],
+ atx:['Bula Strattera (atomoxetina) — FDA, 2026','https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/021411s053lbl.pdf'],
+ atxbr:['Bula Atentah (atomoxetina) — Consulta Remédios','https://consultaremedios.com.br/atentah/bula'],
+ atxpk:['Sauer et al. — Farmacocinética clínica da atomoxetina (Clin Pharmacokinet, 2005)','https://link.springer.com/article/10.2165/00003088-200544060-00002'],
+ mod:['Bula Provigil (modafinila) — FDA (arquivo)','https://webarchive.library.unt.edu/web/20090511195149/http:/www.fda.gov/medwatch/safety/2007/Provigil_PI.pdf'],
+ modpk:['Robertson & Hellriegel — Farmacocinética da modafinila (Clin Pharmacokinet, 2003)','https://link.springer.com/content/pdf/10.2165/00003088-200342020-00002.pdf'],
+ pmSleep:['PubMed: estimulantes para TDAH e sono (metanálises)','https://pubmed.ncbi.nlm.nih.gov/?term=ADHD+stimulant+sleep+meta-analysis']
+};
+const REF={
+ lisdex:{name:'Venvanse',active:'Lisdexanfetamina',cls:'Estimulante do SNC — pró-fármaco da dextroanfetamina',form:'Cápsula; a conversão em dextroanfetamina acontece no sangue',
+  m:{ka:.7,kaFed:.5,ke:LN2/11,inp:'bolus',lag:.3},
+  ph:{onset:[1,2],pk:[[3.8,4.7]],eff:[3,7],decline:[9,12],end:[12,14]},
+  conf:{onset:'média',pk:'alta — bula',eff:'baixa — inferida, sem dado específico na bula',decline:'baixa — inferida',end:'média — estudos em adultos medem efeito até 14 h'},
+  pkNote:'Tmax da dextroanfetamina ≈ 3,8 h em jejum e ≈ 4,7 h após refeição; meia-vida longa (cerca de 10–12 h), então parte do fármaco ainda circula à noite.',refs:['vyv','anvisa']},
+ mph_ir:{name:'Ritalina',active:'Metilfenidato (liberação imediata)',cls:'Estimulante do SNC — metilfenidato',form:'Comprimido de liberação imediata',
+  m:{ka:1,ke:LN2/2.5,inp:'bolus',lag:.2},
+  ph:{onset:[.33,1],pk:[[1,2]],eff:[1,3],decline:[2.5,3.5],end:[3,4.5]},
+  conf:{onset:'média',pk:'média — faixa relatada 0,3–4,4 h',eff:'média',decline:'média',end:'média — ação de 3–4 h'},
+  pkNote:'Pico plasmático em cerca de 1–2 h (faixa relatada 0,3–4,4 h), meia-vida de 1,5–2,5 h e duração de ação de 3–4 h.',refs:['mph','anvisa']},
+ mph_la:{name:'Ritalina LA',active:'Metilfenidato (liberação bimodal)',cls:'Estimulante do SNC — metilfenidato',form:'Cápsula com 50% de esferas imediatas e 50% retardadas',
+  m:{ka:1,ke:LN2/2.5,inp:'pulse2',lag:.2,gap:4},
+  ph:{onset:[.5,1],pk:[[1,3],[5,6.6]],eff:[1.5,6.5],decline:[6.5,8],end:[8,9]},
+  conf:{onset:'média',pk:'alta — bula (dois picos)',eff:'baixa — inferida',decline:'baixa — inferida',end:'média'},
+  pkNote:'Perfil com dois picos separados por cerca de 4 h: o 1º em 1–3 h e o 2º por volta de 5,5–6,6 h.',refs:['rla','anvisa']},
+ oros:{name:'Concerta',active:'Metilfenidato (OROS, liberação osmótica)',cls:'Estimulante do SNC — metilfenidato',form:'Comprimido osmótico de liberação prolongada (não deve ser partido)',
+  m:{ka:1,ke:LN2/3.6,inp:'oros'},
+  ph:{onset:[1,2],pk:[[6,10]],eff:[3,9],decline:[9,11],end:[10,12]},
+  conf:{onset:'média',pk:'alta — bula',eff:'baixa — inferida',decline:'baixa — inferida',end:'média — formulação de 12 h'},
+  pkNote:'Sobe rápido na 1ª hora (camada externa), depois continua subindo por 5–9 h; Tmax médio entre 6 e 10 h; meia-vida ≈ 3,6 h.',refs:['con','conl','anvisa']},
+ atomox:{name:'Atentah',active:'Atomoxetina',cls:'Não estimulante — inibidor seletivo da recaptação de noradrenalina',form:'Cápsula (não deve ser aberta)',cont:true,
+  m:{ka:2,kaFed:.45,ke:LN2/5.2,inp:'bolus',lag:0},
+  ph:{onset:[0,0],pk:[[1,2]],eff:[0,0],decline:[0,0],end:[0,0]},
+  conf:{pk:'alta — bula'},
+  pkNote:'Pico no sangue em 1–2 h; com refeição gordurosa o pico pode atrasar até ~3 h. Meia-vida ≈ 5 h, mas cerca de 21 h em quem metaboliza devagar (CYP2D6). O efeito terapêutico não segue a curva do dia: ele se constrói ao longo de semanas de uso contínuo.',refs:['atx','atxbr','atxpk']},
+ modaf:{name:'Stavigile',active:'Modafinila',cls:'Promotor de vigília (uso em TDAH é fora da bula)',form:'Comprimido',
+  m:{ka:1.1,kaFed:.75,ke:LN2/15,inp:'bolus',lag:0},
+  ph:{onset:[.5,1.5],pk:[[2,4]],eff:[2,6],decline:[8,11],end:[10,13]},
+  conf:{onset:'baixa — fontes secundárias',pk:'alta — bula',eff:'baixa — inferida',decline:'baixa — inferida',end:'média — estudos de vigília (~11 h)'},
+  pkNote:'Pico no sangue em 2–4 h (cerca de 1 h mais tarde com comida); meia-vida efetiva ≈ 15 h, então parte ainda circula à noite.',refs:['mod','modpk']}
+};
+function refOf(m){
+ if(!m)return null;
+ if(m.ref!=='custom')return REF[m.ref]||REF.lisdex;
+ let o=+m.custom?.o,p=+m.custom?.p,d=+m.custom?.d,mine=false;
+ if(!(o&&d)){const ps=personal(m.id);if(ps.on.n>=3&&ps.du.n>=3){o=ps.on.v;d=ps.du.v;p=o+(d-o)*.35;mine=true}else return{name:m.name,active:m.active,cls:m.cls||'Outro',form:m.form||'',unknown:true,ph:null,conf:{},pkNote:'Ainda não há curva para este remédio. Registre quando sentir o efeito começar e passar: com 3 doses registradas, o RITMA monta a curva a partir dos seus dados.',refs:['anvisa']}}
+ if(!p)p=o+(d-o)*.35;
+ const ke=2*LN2/Math.max(d-p,1);let lo=ke*1.01,hi=20;
+ for(let i=0;i<50;i++){const ka=(lo+hi)/2,t=Math.log(ka/ke)/(ka-ke);if(t>p)lo=ka;else hi=ka}
+ return{name:m.name,active:m.active,cls:m.cls||'Outro',form:m.form||'',m:{ka:(lo+hi)/2,ke,inp:'bolus',lag:0},
+  ph:{onset:[o*.7,o*1.3],pk:[],eff:[p*.8,p*1.2],decline:[d*.7,d*.85],end:[d*.85,d*1.1]},
+  conf:mine?{onset:'seus registros',pk:'—',eff:'estimada dos seus registros',decline:'seus registros',end:'seus registros'}:{onset:'valores que você informou',pk:'—',eff:'valores que você informou',decline:'idem',end:'idem'},pkNote:mine?'Curva montada a partir do início e do fim que você sentiu nas suas doses — não é uma curva de bula.':'Curva desenhada a partir dos tempos que você cadastrou — não é uma curva de bula.',refs:['anvisa'],custom:true};
+}
+const GEN={mph_ir:' (ou genérico de liberação imediata)',mph_la:' (ou genérico LA)',oros:' (ou genérico OROS)'};
+const RESP={};
+function resp(r,food){
+ const key=JSON.stringify(r.m)+food;if(RESP[key])return RESP[key];
+ const m=r.m,dt=.05,N=721,out=new Float32Array(N),ka=food==='com refeição'&&m.kaFed?m.kaFed:m.ka;let g=0,c=0;
+ const li=Math.round((m.lag||0)/dt),gi=Math.round(((m.lag||0)+(m.gap||0))/dt),rk=.78/21;
+ for(let i=0;i<N;i++){const t=i*dt;
+  if(m.inp==='bolus'&&i===li)g+=1;
+  if(m.inp==='pulse2'){if(i===li)g+=.5;if(i===gi)g+=.5}
+  if(m.inp==='oros'){if(i===2)g+=.22;if(t>=1&&t<7)g+=rk*(t-.5)*dt}
+  const a=ka*g*dt;g-=a;c+=a-m.ke*c*dt;out[i]=c}
+ let mx=0;for(const v of out)mx=Math.max(mx,v);for(let i=0;i<N;i++)out[i]/=mx;
+ return RESP[key]=out;
+}
+const lvl=(d,t)=>{const m=S.d[d.medId];const r=refOf(m);if(!r||r.unknown)return 0;const i=Math.round((t-d.t)/H/.05);if(i<0||i>720)return 0;return resp(r,d.food)[i]*((+d.mg||+m.dose||1)/(+m.dose||+d.mg||1))};
+const cafKe=LN2/5,cafKa=3;
+const cafAmt=t=>all('caf').reduce((s,c)=>{const h=(t-c.t)/H;if(h<0||h>48)return s;return s+(+c.mg||0)*cafKa/(cafKa-cafKe)*(Math.exp(-cafKe*h)-Math.exp(-cafKa*h))},0);
+
+function phaseOf(r,h){const p=r.ph;
+ if(h<0)return null;
+ if(r.unknown)return['Dose registrada','unk'];
+ if(r.cont)return h<2?['Absorção em andamento','pk']:['Efeito contínuo','cont'];
+ if(h<p.onset[0])return['Aguardando o início','pre'];
+ if(h<p.onset[1])return['Início provável','onset'];
+ if(h>=p.eff[0]&&h<p.eff[1])return['Maior efeito provável','peak'];
+ if(h<p.decline[0])return['Efeito ativo provável','active'];
+ if(h<p.end[0])return['Declínio provável','decline'];
+ if(h<p.end[1])return['Finalização provável','end'];
+ return['Efeito provavelmente encerrado','off']}
+
+function refSummary(r){
+ if(r.unknown)return'Ainda sem curva — o RITMA vai aprender com os seus registros';
+ if(r.cont)return'Pico no sangue em '+fmtH(r.ph.pk[0][0])+'–'+fmtH(r.ph.pk[0][1])+' · efeito contínuo, sem curva diária';
+ return'início '+fmtH(r.ph.onset[0])+'–'+fmtH(r.ph.onset[1])+' · '+(r.ph.pk.length?'pico no sangue '+r.ph.pk.map(p=>fmtH(p[0])+'–'+fmtH(p[1])).join(' e ')+' · ':'')+'maior efeito '+fmtH(r.ph.eff[0])+'–'+fmtH(r.ph.eff[1])+' · fim '+fmtH(r.ph.end[0])+'–'+fmtH(r.ph.end[1])+' após a dose'}
+/* ---------- estado e armazenamento ---------- */
+const S={d:{},mode:'loading',view:'hoje',calM:new Date(),calSel:dk(Date.now()),calYear:false,curveDay:dk(Date.now()),labCat:0,ob:{},obStep:0,msg:''};
+let col=null,downloads=null,desktop=null,deskNotif=false;
+const all=t=>Object.values(S.d).filter(x=>x.type===t).sort((a,b)=>(a.t||a.bedT||0)-(b.t||b.bedT||0));
+const meds=()=>all('med').filter(m=>!m.archived);
+const prof=()=>S.d.profile;
+const DEFN={report:true,reminders:[{id:'r1',txt:'Revise sua lista de tarefas pessoais',time:'08:30',days:'Todos os dias',on:true},{id:'r2',txt:'Revise sua lista de tarefas do trabalho',time:'09:00',days:'Dias úteis',on:true}],facts:true,factsPerDay:1,dose:true,confirm:true,onset:true,peak:true,decline:true,end:true,checkin:true,checkinTimes:['11:00','16:00'],caffeine:true,summary:true,summaryTime:'21:30'};
+const NS=()=>({...DEFN,...(S.d.settings?.notif||{})});
+function persistLocal(){try{localStorage.setItem('ritma_local',JSON.stringify(S.d))}catch{}}
+function goLocal(msg){if(S.mode==='cloud')return;S.mode='local';S.msg=msg||'';try{S.d=fixC(JSON.parse(localStorage.getItem('ritma_local')||'{}'))}catch{S.d={}}ready()}
+async function save(o){
+ S.d[o.id]=o;if(S.view!=='onboard')render();
+ if(S.mode==='cloud'){try{const {id,...rest}=o;await col.doc(id).set(JSON.parse(JSON.stringify(rest)))}catch(e){toast('Salvo neste aparelho. Vou enviar para a sua conta assim que a conexão voltar.')}}
+ else persistLocal()}
+async function del(id){delete S.d[id];render();if(S.mode==='cloud'){try{await col.doc(id).delete()}catch{toast('Apagado neste aparelho; a sua conta será atualizada assim que a conexão voltar.')}}else persistLocal()}
+function syncLabel(){const pend=(typeof uid!=='undefined'&&uid)?Object.keys(obGet()).length:0;const t=S.mode==='cloud'?(pend?'◐ '+pend+' registro'+(pend>1?'s':'')+' aguardando envio':'● Conta: '+(S.email||'RITMA')):S.mode==='local'?'○ Só neste aparelho':'Conectando…';$('#sync1').textContent=t;$('#sync2').textContent=t}
+let verShown=false;const seenVer=()=>{try{return localStorage.getItem('ritma_ver')}catch{return APP_VER}};const seen=()=>{try{localStorage.setItem('ritma_ver',APP_VER)}catch{}};
+function ready(){syncLabel();if(S.mode==='auth'){S.view='auth';render();return}if(S.view==='auth')S.view='hoje';if(!prof()&&S.view!=='onboard')S.view='welcome';else if(prof()&&S.view==='welcome'){seen();S.view='hoje'}else if(prof()&&S.view==='welcome'&&verShown===false)S.view='hoje';if(S.view!=='onboard')render()}
+
+/* ---------- navegação ---------- */
+const NAV=[['hoje','Hoje',I.home],['curva','Curva do efeito',I.wave],['habitos','Hábitos',I.leaf],['cal','Calendário',I.cal],['insights','Insights',I.chart],['lab','RITMA LAB',I.book],['meds','Medicamentos',I.pill('none')],['notif','Notificações',I.bell],['ajustes','Perfil',I.user]];
+function navState(){
+ const on=prof()&&S.mode==='cloud'&&!['welcome','onboard','auth'].includes(S.view);
+ $('#sidenav').innerHTML=on?NAV.map(([k,l,i])=>`<button class="nv" data-go="${k}" ${S.view===k?'aria-current="page"':''}>${i}<span>${l}</span></button>`).join('')+`<button class="btn pri" style="margin-top:12px" data-quick>${I.plus} Registrar</button>`:'';
+ $('#tabbar').innerHTML=on?[['hoje','Hoje',I.home],['curva','Curva',I.wave]].map(([k,l,i])=>`<button class="nv" data-go="${k}" ${S.view===k?'aria-current="page"':''}>${i}<span>${l}</span></button>`).join('')+`<button class="nv plus" data-quick aria-label="Registrar">${I.plus}</button>`+[['cal','Calendário',I.cal],['mais','Mais',I.dots]].map(([k,l,i])=>`<button class="nv" data-go="${k}" ${S.view===k||(k==='mais'&&!['hoje','curva','cal'].includes(S.view))?'aria-current="page"':''}>${i}<span>${l}</span></button>`).join(''):'';
+ $('#tabbar').style.display=on?'':'none';
+}
+function go(v){S.view=v;render();scrollTo(0,0)}
+function render(){
+ const V={auth:vAuth,welcome:vWelcome,onboard:vOnboard,hoje:vHoje,curva:vCurva,habitos:vHabitos,cal:vCal,insights:vInsights,lab:vLab,meds:vMeds,notif:vNotif,ajustes:vAjustes,mais:vMais};
+ $('#main').innerHTML=S.mode==='loading'&&S.view!=='auth'?'<div class="band"><p class="muted">Abrindo o RITMA…</p></div>':(V[S.view]||vHoje)();
+ $('#app').style.gridTemplateColumns=['welcome','onboard','auth'].includes(S.view)?'1fr':'';
+ $('#side').style.display=['welcome','onboard','auth'].includes(S.view)?'none':'';
+ navState();syncLabel();requestAnimationFrame(drawCharts)}
+
+/* ---------- gráficos ---------- */
+function drawCharts(){document.querySelectorAll('svg[data-chart]').forEach(s=>{try{s.dataset.chart==='curve'?drawCurve(s):drawWeek(s)}catch(e){console.error(e)}})}
+const winStart=day=>{const a=at(day,'05:00'),first=all('dose').find(d=>dk(d.t)===day);return first&&first.t<a?Math.floor((first.t-H)/H)*H:a};
+function drawCurve(svg){
+ const W=svg.clientWidth,Hh=svg.clientHeight;if(!W||!Hh)return;
+ const day=svg.dataset.day,compact=svg.dataset.compact==='1',narrow=W<520;
+ const t0=winStart(day),t1=t0+24*H,pL=compact?6:34,pR=compact?6:46,pT=22,pB=24;
+ const X=t=>pL+(t-t0)/(t1-t0)*(W-pL-pR);
+ const doses=all('dose').filter(d=>d.t>=t0-24*H&&d.t<t1&&S.d[d.medId]);
+ const N=241,ts=Array.from({length:N},(_,i)=>t0+i*(t1-t0)/(N-1));
+ const byMed={};doses.forEach(d=>(byMed[d.medId]=byMed[d.medId]||[]).push(d));
+ const series=Object.entries(byMed).map(([mid,ds])=>({m:S.d[mid],v:ts.map(t=>ds.reduce((s,d)=>s+lvl(d,t),0))}));
+ const ymax=Math.max(1,...series.flatMap(s=>s.v))*1.12;
+ const Y=v=>pT+(1-v/ymax)*(Hh-pT-pB);
+ const caf=ts.map(cafAmt),cmax=Math.max(150,...caf)*1.15,Yc=v=>pT+(1-v/cmax)*(Hh-pT-pB);
+ let g='';
+ const last=doses.filter(d=>d.t>=t0).pop()||doses[doses.length-1];
+ if(last&&refOf(S.d[last.medId]).ph){const r=refOf(S.d[last.medId]),b=(a,c,o)=>{const x1=Math.max(pL,X(last.t+a[0]*H)),x2=Math.min(W-pR,X(last.t+a[1]*H));if(x2>x1)g+=`<rect x="${x1}" y="${pT}" width="${x2-x1}" height="${Hh-pT-pB}" style="fill:${c}" opacity="${o}"/>`};
+  if(!r.cont){b(r.ph.onset,'var(--soft)',.1);b(r.ph.eff,'var(--acc)',.14);b(r.ph.decline,'var(--soft)',.08);b(r.ph.end,'var(--soft)',.14)}
+  r.ph.pk.forEach(p=>b(p,'url(#hatch)',1));
+  const ps=personal(last.medId);
+  if(ps.on.n>=3)g+=`<line x1="${X(last.t+ps.on.v*H)}" x2="${X(last.t+ps.on.v*H)}" y1="${pT}" y2="${Hh-pB}" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3"/>`;
+  if(ps.du.n>=3)g+=`<line x1="${X(last.t+ps.du.v*H)}" x2="${X(last.t+ps.du.v*H)}" y1="${pT}" y2="${Hh-pB}" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3"/>`}
+ const step=narrow||compact?6:3;
+ for(let h=0;h<=24;h+=step){const x=X(t0+h*H);g+=`<line x1="${x}" x2="${x}" y1="${pT}" y2="${Hh-pB}" stroke="currentColor" opacity=".12"/><text x="${x}" y="${Hh-6}" text-anchor="middle">${pad(new Date(t0+h*H).getHours())}h</text>`}
+ g+=`<line x1="${pL}" x2="${W-pR}" y1="${Hh-pB}" y2="${Hh-pB}" stroke="currentColor" opacity=".5"/>`;
+ if(caf.some(v=>v>1)){g+=`<polyline fill="none" style="stroke:var(--caf)" stroke-width="2" stroke-dasharray="5 4" points="${ts.map((t,i)=>X(t).toFixed(1)+','+Yc(caf[i]).toFixed(1)).join(' ')}"/>`;
+  if(!compact)[0,.5,1].forEach(f=>{const v=Math.round(cmax/1.15*f);g+=`<text x="${W-pR+6}" y="${Yc(v)+4}">${v} mg</text>`})}
+ series.forEach(s=>{const c=s.m.color||'var(--acc)',pts=ts.map((t,i)=>X(t).toFixed(1)+','+Y(s.v[i]).toFixed(1));
+  g+=`<polygon points="${X(t0)},${Y(0)} ${pts.join(' ')} ${X(t1)},${Y(0)}" style="fill:${c}" opacity=".16"/><polyline points="${pts.join(' ')}" fill="none" style="stroke:${c}" stroke-width="2.5" stroke-linejoin="round"/>`});
+ if(!compact)[0,.5,1].forEach(f=>g+=`<text x="${pL-6}" y="${Y(f)+4}" text-anchor="end">${Math.round(f*100)}%</text>`);
+ doses.filter(d=>d.t>=t0).forEach(d=>{const x=X(d.t);g+=`<g transform="translate(${x-9} ${Hh-pB-10})">${I.pill(S.d[d.medId].color).replace('<svg ','<svg width="18" height="18" ')}</g>`});
+ const bed=prof()?.bed;if(bed){let bt=at(day,bed);if(bt<t0)bt+=24*H;if(bt<t1){const x=X(bt);g+=`<line x1="${x}" x2="${x}" y1="${pT}" y2="${Hh-pB}" style="stroke:var(--bed)" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${x-5}" y="${Hh-pB-22}" text-anchor="end" style="fill:var(--bed);font-weight:700">dormir</text>`}}
+ const now=Date.now();if(now>t0&&now<t1){const x=X(now);g+=`<line x1="${x}" x2="${x}" y1="${pT-8}" y2="${Hh-pB}" style="stroke:var(--ink)" stroke-width="1.5"/><rect x="${x-21}" y="${pT-21}" width="42" height="16" rx="8" style="fill:var(--ink)"/><text x="${x}" y="${pT-9.5}" text-anchor="middle" style="fill:var(--panel);font-weight:700">agora</text>`}
+ svg.innerHTML=`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" style="fill:var(--acc)" opacity=".35"/></pattern></defs>${g}`;
+}
+function drawWeek(svg){
+ const W=svg.clientWidth,Hh=svg.clientHeight;if(!W)return;
+ const days=[...Array(14)].map((_,i)=>dk(Date.now()-(13-i)*24*H));
+ const vals=days.map(d=>avg(all('check').filter(c=>dk(c.t)===d&&c.s?.conc).map(c=>+c.s.conc)));
+ const sl=days.map(d=>{const s=all('sleep').find(x=>dk(x.wakeT)===d);return s?(s.wakeT-s.bedT)/H:null});
+ const pL=28,pR=10,pT=12,pB=24,bw=(W-pL-pR)/14,Y=v=>pT+(1-v/5)*(Hh-pT-pB),Ys=v=>pT+(1-v/12)*(Hh-pT-pB);let g='';
+ [1,3,5].forEach(v=>g+=`<line x1="${pL}" x2="${W-pR}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${pL-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+ days.forEach((d,i)=>{const x=pL+i*bw;if(vals[i]!=null)g+=`<rect x="${x+bw*.2}" y="${Y(vals[i])}" width="${bw*.6}" height="${Y(0)-Y(vals[i])}" rx="3" style="fill:var(--acc)"/>`;
+  if(i%(W<520?4:2)===0)g+=`<text x="${x+bw/2}" y="${Hh-6}" text-anchor="middle">${d.slice(8)}/${d.slice(5,7)}</text>`});
+ const sp=sl.map((v,i)=>v==null?null:(pL+i*bw+bw/2).toFixed(1)+','+Ys(v).toFixed(1)).filter(Boolean);
+ if(sp.length>1)g+=`<polyline points="${sp.join(' ')}" fill="none" style="stroke:var(--bed)" stroke-width="2"/>`;
+ sp.forEach(p=>{const [x,y]=p.split(',');g+=`<circle cx="${x}" cy="${y}" r="3.5" style="fill:var(--bed)"/>`});
+ svg.innerHTML=g}
+new ResizeObserver(()=>requestAnimationFrame(drawCharts)).observe($('#main'));
+
+/* ---------- aprendizado pessoal ---------- */
+function personal(medId){
+ const ds=all('dose').filter(d=>d.medId===medId);
+ const on=ds.filter(d=>d.onsetT).map(d=>(d.onsetT-d.t)/H).filter(h=>h>0&&h<8);
+ const du=ds.filter(d=>d.endT).map(d=>(d.endT-d.t)/H).filter(h=>h>0&&h<24);
+ const iv=ds.filter(d=>d.intensity).map(d=>+d.intensity);
+ const sd=a=>{const m=avg(a);return a.length>1?Math.sqrt(avg(a.map(x=>(x-m)**2))):null};
+ return{on:{v:avg(on),n:on.length,sd:sd(on)},du:{v:avg(du),n:du.length,sd:sd(du)},iv:{v:avg(iv),n:iv.length}}}
+
+/* ---------- curiosidades diárias ---------- */
+const FACTS=[
+ [null,'Pico de concentração não é o mesmo que pico de efeito: o momento com mais remédio no sangue nem sempre é quando você se sente mais focada.','pmTol'],
+ ['amf','A lisdexanfetamina chega inativa ao corpo e só vira dextroanfetamina no sangue — por isso o efeito começa de forma mais gradual.','vyv'],
+ ['amf','Tomar Venvanse depois de comer atrasa o pico em cerca de 1 hora, mas não muda muito a quantidade total absorvida.','vyv'],
+ ['amf','A dextroanfetamina tem meia-vida de cerca de 10–12 h: parte dela ainda circula à noite. A bula orienta evitar doses à tarde.','vyv'],
+ ['amf','Nos estudos com adultos, 27% de quem tomou Venvanse relatou insônia — contra 8% no placebo.','vyv'],
+ ['amf','Boca seca apareceu em 26% dos adultos com Venvanse (3% no placebo). Ter água por perto ajuda.','vyv'],
+ ['amf','Substâncias que acidificam (como vitamina C) podem baixar os níveis de anfetamina no sangue; alcalinizantes (bicarbonato) podem aumentar — está na bula.','vyv'],
+ ['amf','Antipsicóticos bloqueiam receptores de dopamina e podem reduzir o efeito estimulante das anfetaminas.','ndcAmf'],
+ ['amf','Anfetaminas podem contrabalançar a sedação de anti-histamínicos: um antialérgico “que dá sono” pode funcionar menos se ainda houver estimulante circulando.','ndcAmf'],
+ ['mph','O Concerta tem uma camada externa que libera parte da dose na 1ª hora e um núcleo osmótico que continua liberando por horas.','con'],
+ ['mph','A “casca” vazia do Concerta pode aparecer nas fezes — é normal: o remédio já foi liberado.','conl'],
+ ['mph','A Ritalina LA tem dois picos, separados por cerca de 4 h, imitando duas tomadas de Ritalina comum.','rla'],
+ ['mph','A Ritalina de liberação imediata dura cerca de 3–4 h, porque o metilfenidato tem meia-vida curta.','mph'],
+ ['mph','Existe tolerância aguda ao metilfenidato: ao longo do mesmo dia, a mesma concentração pode produzir menos efeito.','pmTol'],
+ ['mph','Nos estudos com adultos, 25% de quem tomou Concerta relatou menos apetite — contra 7% no placebo.','conl'],
+ [null,'Remédios para TDAH também têm “efeitos” no placebo: com Concerta, 22% tiveram dor de cabeça, mas 16% no placebo também. Só a diferença é atribuída ao remédio.','conl'],
+ [null,'A meia-vida da cafeína é de cerca de 5 h e varia muito entre pessoas: um café às 16 h pode ainda estar pela metade às 21 h.','efsa'],
+ [null,'Para adultos saudáveis, a EFSA considera seguro até cerca de 400 mg de cafeína por dia e 200 mg de uma vez — não é limite universal.','efsa'],
+ [null,'Um cafezinho de 50 ml tem cerca de 40 mg de cafeína; uma lata grande de energético, cerca de 160 mg (valores típicos).','fdacaf'],
+ [null,'Dormir pouco piora a atenção e as funções executivas por si só — às vezes o “remédio fraco” é a noite mal dormida.','pmSleep'],
+ [null,'Exercício aeróbico tende a melhorar levemente as funções executivas logo depois, segundo metanálises.','pmEx'],
+ [null,'Remédios para TDAH são contraindicados com inibidores da MAO, e até 14 dias depois de pará-los.','vyv'],
+ [null,'Metilfenidato e lisdexanfetamina são de controle especial no Brasil (lista A3, receita amarela).','port344'],
+ [null,'Correlação não é causa: se sua concentração cai nos dias com mais cafeína, pode ser que você tome mais café justamente quando dormiu mal.','pmSleep'],
+ [null,'Marcar “senti começar” e “senti passar” ensina o RITMA o seu padrão pessoal, que pode ser diferente da média da bula.',null],
+ [null,'A melatonina não tem interação farmacológica conhecida com estimulantes; em estudos com crianças com TDAH, ajudou a adiantar o início do sono.','pmSleep'],
+ ['atx','A atomoxetina não tem pico de efeito no dia: o benefício se constrói ao longo de semanas de uso contínuo.','atx'],
+ ['atx','Cerca de 7% das pessoas de origem europeia metabolizam a atomoxetina devagar (CYP2D6) e ficam com níveis bem mais altos no sangue.','atx'],
+ ['mod','A modafinila pode reduzir a eficácia de anticoncepcionais hormonais durante o uso e por 1 mês depois de parar.','mod2'],
+ ['mod','A meia-vida da modafinila é de cerca de 15 h — tomar tarde aumenta o risco de dormir mal.','mod2']
+];
+const rnd=seed=>{let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
+function factsFor(day,base=[]){const N=NS();if(!N.facts)return[];const cls=new Set(meds().map(m=>CLS[m.ref]).filter(Boolean));
+ const pool=FACTS.filter(f=>!f[0]||cls.has(f[0])),n=Math.min(+N.factsPerDay||1,3),p=prof()||{};
+ const dayN=Math.floor(at(day,'12:00')/864e5),out=[],r=rnd('ritma'+day);
+ let a=at(day,p.wake||'07:00')+1*H,b=at(day,p.bed||'23:00')-1*H;if(b<=a)b=a+12*H;
+ const taken=base.map(e=>e.t).filter(t=>t>=a-H&&t<=b+H);
+ for(let k=0;k<n;k++){const f=pool[(dayN*n+k)%pool.length];let best=null,bs=-1;
+  for(let t=a;t<=b;t+=15*6e4){const d=Math.min(...taken.map(x=>Math.abs(x-t)),t-a+H,b-t+H)+r()*20*6e4;if(d>bs){bs=d;best=t}}
+  if(best==null)break;taken.push(best);out.push({t:Math.round(best/6e4)*6e4,k:'fact',txt:'Curiosidade: '+f[1],src:f[2]})}
+ return out}
+
+/* ---------- telas: boas-vindas e onboarding ---------- */
+function vWelcome(){const back=!!prof();
+ return`<section class="welcome"><div class="l"><h1>RITMA<span>.</span></h1><h2>${back?'Bem-vinda de volta. Há <em>novidades</em>.':'Entenda o <em>ritmo</em> do seu remédio, do seu sono e da sua atenção.'}</h2>
+ ${back?`<ul style="margin:0;padding-left:20px;display:grid;gap:6px">${NEWS.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><div class="row"><button class="btn pri" data-rerun>Rever do início</button><button class="btn" data-enter>Entrar no app</button></div><p class="small muted">“Rever do início” passa de novo pelo cadastro com seus dados já preenchidos. Nada é apagado.</p></div>`:`
+ <p class="muted" style="max-width:52ch">Registre cada dose, veja a curva estimada de efeito ao longo do dia e descubra, com seus próprios dados, o que muda o seu foco. Ferramenta de autoconhecimento: não substitui seu médico.</p>
+ <div class="row"><button class="btn pri" data-go="onboard">Começar</button><span class="small muted">${S.mode==='cloud'?'Conectada como '+esc(S.email)+': os dados sincronizam entre iPhone e computador.':'Sem conexão com a sua conta agora.'}</span></div></div>`}
+ <div class="r" aria-hidden="true"><svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice">
+ <defs><pattern id="ht2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.6" fill="#17110d" opacity=".35"/></pattern></defs>
+ <rect width="600" height="700" style="fill:var(--acc)"/><rect width="600" height="700" fill="url(#ht2)"/>
+ <circle cx="300" cy="330" r="210" fill="#efc05a"/>
+ <path d="M-20 560 C 90 560 140 200 270 200 S 420 470 500 480 S 580 490 640 490" fill="none" stroke="#f6f2eb" stroke-width="16" stroke-linecap="round"/>
+ <path d="M120 120l14 30 33 4-24 23 6 33-29-16-29 16 6-33-24-23 33-4z" fill="#f5a9cf" style="filter:blur(3px)"/>
+ <g transform="translate(330 560)"><rect width="230" height="54" fill="#3a2214"/><text x="16" y="37" style="font:italic 30px 'Instrument Serif',serif;fill:#f6f2eb">estimativa, não certeza</text></g>
+ <g transform="translate(40 610) rotate(-3)"><rect width="190" height="44" fill="#f5a9cf"/><text x="14" y="31" style="font:800 22px Archivo,sans-serif;letter-spacing:-1px;fill:#3a2214">início · pico · fim</text></g>
+ </svg></div></section>`}
+const OBS=[
+ {t:'Sua privacidade',h:`<div class="note">O RITMA guarda dados de saúde. Eles ficam na área privada da sua conta neste app: só você vê, nem o dono do app nem outras pessoas acessam. Você pode exportar ou apagar tudo a qualquer momento em Ajustes.</div>
+ <label class="toggle"><span>Concordo em registrar meus dados de uso de medicamentos, sono, alimentação e bem-estar para meu próprio acompanhamento.</span><input type="checkbox" name="consent" required></label>
+ <label class="toggle"><span>Também quero registrar condições de saúde e outros medicamentos (opcional).</span><input type="checkbox" name="consentHealth"></label>`},
+ {t:'Sobre você',h:`<p class="muted small">Tudo opcional. Esses dados servem como contexto para seus relatórios; o RITMA não calcula doses a partir deles.</p>
+ <div class="two"><label class="f">Idade<input name="age" type="number" inputmode="numeric" min="1" max="120"></label><label class="f">Peso (kg)<input name="weight" type="number" inputmode="decimal" step="0.1"></label><label class="f">Altura (cm)<input name="height" type="number" inputmode="numeric"></label>
+ <label class="f">Sexo <small>opcional</small><select name="sex"><option value="">Prefiro não dizer</option><option>Feminino</option><option>Masculino</option><option>Intersexo</option></select></label></div>`},
+ {t:'Sua rotina',h:`<div class="two"><label class="f">Costumo acordar às<input name="wake" type="time" value="07:00"></label><label class="f">Costumo dormir às<input name="bed" type="time" value="23:30"></label></div>
+ <fieldset><legend>Como anda seu sono?</legend>${chips('sleepQual',['Bom','Irregular','Ruim'],'radio')}</fieldset>
+ <fieldset><legend>Refeições por dia</legend>${chips('meals',['1','2','3','4+','Varia muito'],'radio')}</fieldset>
+ <fieldset><legend>Exercícios</legend>${chips('exFreq',['Quase nunca','1–2×/semana','3–4×/semana','5+×/semana'],'radio')}</fieldset>
+ <fieldset><legend>Cafeína</legend>${chips('cafHabit',['Não consumo','1–2 por dia','3–4 por dia','5+ por dia'],'radio')}</fieldset>
+ <fieldset><legend>Álcool</legend>${chips('alcohol',['Não bebo','Raramente','Semanalmente','Várias vezes por semana'],'radio')}</fieldset>`},
+ {t:'Saúde (opcional)',h:`<label class="f">Outros medicamentos que você usa<textarea name="otherMeds" rows="2" placeholder="Ex.: anticoncepcional, antidepressivo…"></textarea></label>
+ <label class="f">Condições ou informações de saúde relevantes<textarea name="conditions" rows="2"></textarea><small>Só é salvo se você marcou o consentimento opcional na primeira etapa.</small></label>`},
+ {t:'Seu medicamento',h:()=>meds().length?`<p>Seus medicamentos atuais: <b>${meds().map(m=>esc(m.name+' '+m.dose+' mg')).join(', ')}</b>.</p><p class="muted small">Para trocar, mudar a dose ou remover, use a tela Medicamentos. Toque em Concluir para entrar no app.</p>`:`<p class="muted small">Só escolha o remédio e a dose. Início, pico e duração são calculados pelo RITMA a partir da bula.</p>${medFields({ref:'lisdex'})}`}
+];
+function vOnboard(){const s=S.obStep,o=OBS[s];
+ return`<div class="band"><div class="wrap" style="max-width:720px"><div class="steps">${OBS.map((_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>
+ <h1 style="font-size:clamp(40px,7vw,68px);margin-bottom:6px">${esc(o.t)}</h1><p class="muted">Etapa ${s+1} de ${OBS.length} · você poderá mudar tudo depois.</p>
+ <form id="obf" class="card" style="display:grid;gap:14px;margin-top:16px">${typeof o.h==='function'?o.h():o.h}
+ <div class="row" style="justify-content:space-between">${s?'<button type="button" class="btn ghost" data-ob="-1">Voltar</button>':'<span></span>'}<button class="btn pri">${s===OBS.length-1?'Concluir':'Continuar'}</button></div></form></div></div>`}
+async function obNext(form){
+ const fd=new FormData(form);fd.forEach((v,k)=>S.ob[k]=v);
+ form.querySelectorAll('input[type=checkbox]').forEach(c=>S.ob[c.name]=c.checked);
+ if(S.obStep<OBS.length-1){S.obStep++;render();fillOb();return}
+ const o=S.ob,mid=nid('med');
+ if(prof()){const p=prof();seen();S.view='hoje';await save({...p,age:num(o.age),weight:num(o.weight),height:num(o.height),sex:o.sex||'',wake:o.wake||p.wake,bed:o.bed||p.bed,sleepQual:o.sleepQual||'',meals:o.meals||'',exFreq:o.exFreq||'',cafHabit:o.cafHabit||'',alcohol:o.alcohol||'',consentHealth:!!o.consentHealth,otherMeds:o.consentHealth?o.otherMeds||'':'',conditions:o.consentHealth?o.conditions||'':''});if(!meds().length&&o.ref)await save(medFrom(o,mid,0));render();toast('Tudo revisado. Bem-vinda de volta!');return}
+ const p={id:'profile',type:'profile',age:num(o.age),weight:num(o.weight),height:num(o.height),sex:o.sex||'',wake:o.wake||'07:00',bed:o.bed||'23:30',sleepQual:o.sleepQual||'',meals:o.meals||'',exFreq:o.exFreq||'',cafHabit:o.cafHabit||'',alcohol:o.alcohol||'',consent:true,consentHealth:!!o.consentHealth,otherMeds:o.consentHealth?o.otherMeds||'':'',conditions:o.consentHealth?o.conditions||'':'',cafLimit:null,cafCutoff:'14:00',createdAt:Date.now()};
+ const m=medFrom(o,mid,0);
+ S.view='hoje';await save(m);await save({id:'settings',type:'settings',notif:{...DEFN}});await save(p);render();toast('Pronto! Agora é só registrar sua primeira dose.')}
+function fillOb(){const f=$('#obf');if(!f)return;Object.entries(S.ob).forEach(([k,v])=>{const els=f.querySelectorAll(`[name="${k}"]`);els.forEach(el=>{if(el.type==='radio')el.checked=el.value===v;else if(el.type==='checkbox')el.checked=!!v;else el.value=v})});bindMedForm(f)}
+
+/* ---------- campos reutilizáveis ---------- */
+function chips(name,opts,type='radio',val){const vs=Array.isArray(val)?val:[val];return`<div class="chips">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<label><input type="${type}" name="${name}" value="${esc(v)}" ${vs.includes(String(v))||vs.includes(v)?'checked':''}><span>${esc(l)}</span></label>`}).join('')}</div>`}
+function medFields(m){const c=m.custom||{};
+ return`<label class="f">Medicamento<select name="ref">${Object.entries(REF).map(([k,r])=>`<option value="${k}" ${m.ref===k?'selected':''}>${r.name} — ${r.active.toLowerCase()}${GEN[k]||''}</option>`).join('')}<option value="custom" ${m.ref==='custom'?'selected':''}>Outro (não está na lista)</option></select></label>
+ <div class="note" id="mprev" aria-live="polite"></div>
+ <div class="two"><label class="f">Nome comercial<input name="name" value="${esc(m.name||'')}" required></label><label class="f">Princípio ativo<input name="active" value="${esc(m.active||'')}"></label>
+ <label class="f">Dose (mg)<input name="dose" type="number" inputmode="decimal" step="0.5" value="${esc(m.dose||'')}" required></label><label class="f">Horários prescritos<input name="times" value="${esc((m.times||['07:30']).join(', '))}" placeholder="07:30, 12:00"><small>Separe por vírgula.</small></label>
+ <label class="f">Frequência<select name="freq">${['Todos os dias','Dias úteis','Conforme orientação médica'].map(v=>`<option ${m.freq===v?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label class="f">Formulação<input name="form" value="${esc(m.form||'')}"></label></div>
+ <details class="custom" ${m.ref==='custom'?'':'hidden'} ${c.o?'open':''}><summary>Sabe os tempos? (opcional)</summary><div class="two"><label class="f">Início do efeito (h)<input name="co" type="number" step="0.25" value="${esc(c.o||'')}"></label><label class="f">Pico (h após a dose)<input name="cp" type="number" step="0.25" value="${esc(c.p||'')}"></label><label class="f">Duração total (h)<input name="cd" type="number" step="0.5" value="${esc(c.d||'')}"></label></div><p class="small muted">Pode deixar em branco. Sem esses valores, o RITMA monta a curva com os seus registros de “senti começar” e “senti passar”.</p></details>
+ <label class="f">Orientações do médico<textarea name="doctorNotes" rows="2">${esc(m.doctorNotes||'')}</textarea></label>`}
+function bindMedForm(f){const sel=f.querySelector('[name=ref]');if(!sel)return;const fill=()=>{const r=REF[sel.value];f.querySelector('.custom').hidden=sel.value!=='custom';
+ const pv=f.querySelector('#mprev');if(pv)pv.innerHTML=r?`<b>Calculado automaticamente pela bula:</b> ${esc(refSummary(r))}.<br><span class="small">Você não precisa saber esses horários. Doses diferentes do mesmo remédio mudam a intensidade, não os horários. Depois o RITMA compara com o que você sentir.</span>`:'<b>Remédio fora da lista:</b> o RITMA ainda não tem a bula dele. Registre suas doses e marque quando sentir o efeito começar e passar — com 3 registros, a curva é montada para você.';{const n=f.querySelector('[name=name]'),a=f.querySelector('[name=active]'),fo=f.querySelector('[name=form]');if(!r){[[n,'name'],[a,'active'],[fo,'form']].forEach(([el,k])=>{if(Object.values(REF).some(x=>x[k]===el.value))el.value=''});return}if(!n.value||Object.values(REF).some(x=>x.name===n.value))n.value=r.name;if(!a.value||Object.values(REF).some(x=>x.active===a.value))a.value=r.active;if(!fo.value||Object.values(REF).some(x=>x.form===fo.value))fo.value=r.form}};sel.onchange=fill;fill()}
+function medFrom(o,id,i,old={}){return{...old,id,type:'med',ref:o.ref,name:o.name,active:o.active,form:o.form,cls:REF[o.ref]?.cls||'Outro',dose:num(o.dose),times:String(o.times||'').split(',').map(s=>s.trim()).filter(s=>/^\d{1,2}:\d{2}$/.test(s)).map(s=>s.padStart(5,'0')),freq:o.freq,doctorNotes:o.doctorNotes||'',color:old.color||COLORS[i%COLORS.length],custom:o.ref==='custom'?{o:num(o.co),p:num(o.cp),d:num(o.cd)}:null,archived:!!old.archived}}
+
+/* ---------- folhas (modais) ---------- */
+function openSheet(title,html,onSubmit,{submit='Salvar',extra=''}={}){
+ const sh=$('#sheet');sh.innerHTML=`<div class="scrim" data-close></div><form class="panelx" id="sf" novalidate><header><h2>${esc(title)}</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header><div class="body">${html}</div><footer>${extra}${onSubmit?`<button class="btn pri">${esc(submit)}</button>`:''}</footer></form>`;
+ sh.hidden=false;const f=$('#sf');f.querySelector('input,select,textarea,button')?.focus();
+ f.onsubmit=async e=>{e.preventDefault();if(!f.reportValidity())return;const r=onSubmit&&await onSubmit(Object.fromEntries(new FormData(f)),f);if(r!==false)closeSheet()};return f}
+function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML=''}
+function confirmBox(text,yes,label='Apagar'){openSheet('Tem certeza?',`<p>${esc(text)}</p>`,()=>yes(),{submit:label,extra:'<button type="button" class="btn ghost" data-close>Cancelar</button>'})}
+function quick(){openSheet('Registrar',`<div class="quick">${[['dose','Dose',I.pill()],['check','Check-in',I.spark],['caf','Cafeína',I.cup],['sleep','Sono',I.moon],['meal','Refeição',I.fork],['water','Água',I.drop],['ex','Exercício',I.run],['smed','Remédio p/ dormir',I.moon]].concat(prof()?.cycleOn?[['period','Menstruação',I.drop]]:[]).map(([k,l,i])=>`<button type="button" class="tile" data-form="${k}">${i}${l}</button>`).join('')}</div>`)}
+
+const CAF=[['Cafezinho (50 ml)',40],['Café coado (240 ml)',95],['Espresso (1 dose)',63],['Energético (250 ml)',80],['Energético (473 ml)',160],['Chá preto (240 ml)',47],['Chá verde (240 ml)',28],['Chá-mate (240 ml)',40],['Refrigerante de cola (350 ml)',34],['Suplemento / pré-treino',200],['Outra fonte',0]];
+const MET=[['conc','Concentração'],['prod','Produtividade'],['clar','Clareza mental'],['motiv','Motivação'],['ener','Energia'],['imp','Impulsividade'],['anx','Ansiedade'],['irr','Irritabilidade'],['appet','Apetite'],['sleepy','Sonolência'],['stress','Estresse'],['qual','Qualidade geral do efeito']];
+const ADV=['Insônia','Pouco apetite','Dor de cabeça','Boca seca','Taquicardia/palpitação','Ansiedade','Irritabilidade','Dor de estômago','Tontura','Dor no peito','Falta de ar','Desmaio','Outro'];
+const RED=['Dor no peito','Falta de ar','Desmaio','Taquicardia/palpitação'];
+
+function openForm(k,o){
+ const now=dtl(Date.now()),T=v=>v?dtl(v):now;
+ if(k==='dose'){const ms=meds();if(!ms.length){toast('Cadastre um medicamento primeiro.');go('meds');return}
+  const m0=o?S.d[o.medId]:ms[0];
+  const f=openSheet(o?'Editar dose':'Registrar dose',`<label class="f">Medicamento<select name="medId">${ms.concat(o&&!ms.includes(S.d[o.medId])&&S.d[o.medId]?[S.d[o.medId]]:[]).map(m=>`<option value="${m.id}" ${m0&&m0.id===m.id?'selected':''}>${esc(m.name)} · ${esc(m.dose)} mg</option>`).join('')}</select></label>
+  <div class="two"><label class="f">Dose tomada (mg)<input name="mg" type="number" step="0.5" value="${esc(o?.mg??m0?.dose??'')}" required></label><label class="f">Horário<input name="t" type="datetime-local" value="${T(o?.t)}" required></label></div>
+  <fieldset><legend>Em relação à comida</legend>${chips('food',['em jejum','com refeição','não sei'],'radio',o?.food||'não sei')}</fieldset>
+  ${o?`<div class="two"><label class="f">Senti começar às<input name="onsetT" type="datetime-local" value="${o.onsetT?dtl(o.onsetT):''}"></label><label class="f">Senti passar às<input name="endT" type="datetime-local" value="${o.endT?dtl(o.endT):''}"></label></div><fieldset><legend>Intensidade percebida</legend>${chips('intensity',['1','2','3','4','5'],'radio',String(o.intensity||''))}</fieldset>`:''}
+  <label class="f">Observação<textarea name="note" rows="2">${esc(o?.note||'')}</textarea></label>`,async(v,f)=>{
+   if(!o&&!f.dataset.ok){const L2=lateInfo(v.medId,new Date(v.t).getTime());if(L2){f.dataset.ok='1';const w=document.createElement('div');w.className='note';w.innerHTML=`<b>Esse horário pode afetar seu sono.</b> ${esc(L2.why)} Estimativa: ~${L2.pct}% do pico ainda no corpo às ${esc(L2.bed)}; fim provável do efeito entre ${L2.end}. Quer registrar mesmo assim? <span class="small">Se a dose atrasa com frequência, combine com seu médico o que fazer.</span>`;f.querySelector('.body').prepend(w);f.querySelector('footer .pri').textContent='Registrar mesmo assim';w.scrollIntoView();return false}}
+   const d={...(o||{}),id:o?.id||nid('dose'),type:'dose',medId:v.medId,mg:num(v.mg),t:new Date(v.t).getTime(),food:v.food||'não sei',note:v.note||''};
+   if(o){d.onsetT=v.onsetT?new Date(v.onsetT).getTime():null;d.endT=v.endT?new Date(v.endT).getTime():null;d.intensity=num(v.intensity)}
+   await save(d);if(!o&&NS().confirm){const r=refOf(S.d[d.medId]);toast(r.ph&&!r.cont?`Dose registrada às ${hm(d.t)}. Início provável entre ${rng(d.t,r.ph.onset)} (estimativa).`:`Dose registrada às ${hm(d.t)}.`)}});
+  f.querySelector('[name=medId]').onchange=e=>{const m=S.d[e.target.value];if(m&&!o)f.querySelector('[name=mg]').value=m.dose||''};return}
+ if(k==='check'){openSheet(o?'Editar check-in':'Como você está?',`<label class="f">Horário<input name="t" type="datetime-local" value="${T(o?.t)}"></label>
+  <p class="small muted">1 = muito pouco · 5 = muito. Só a concentração já basta.</p>
+  <div class="scale">${MET.slice(0,3).map(([k2,l])=>`<b class="small">${l}</b>${chips('s_'+k2,['1','2','3','4','5'],'radio',String(o?.s?.[k2]||''))}`).join('')}</div>
+  <details ${o?'open':''}><summary>Mais aspectos (energia, ansiedade, apetite…)</summary><div class="scale" style="margin-top:8px">${MET.slice(3).map(([k2,l])=>`<b class="small">${l}</b>${chips('s_'+k2,['1','2','3','4','5'],'radio',String(o?.s?.[k2]||''))}`).join('')}</div></details>
+  <fieldset><legend>Meu sono nos últimos dias</legend>${chips('sreg',['Regular','Desregulado'],'radio',o?.sreg||'')}</fieldset>
+  <fieldset><legend>Minha alimentação nos últimos dias</legend>${chips('freg',['Regular','Desregulada','Pulando refeições'],'radio',o?.freg||'')}</fieldset>
+  ${prof()?.cycleOn&&!o?`<label class="toggle"><span>Minha menstruação começou hoje</span><input type="checkbox" name="mens"></label>`:''}
+  <fieldset><legend>Efeitos indesejados agora</legend>${chips('adv',ADV,'checkbox',o?.adverse||[])}</fieldset>
+  <label class="f">Observações<textarea name="note" rows="2">${esc(o?.note||'')}</textarea></label>`,async(v,f)=>{
+   const s={};MET.forEach(([k2])=>{if(v['s_'+k2])s[k2]=+v['s_'+k2]});const adv=new FormData(f).getAll('adv');
+   await save({...(o||{}),id:o?.id||nid('check'),type:'check',t:new Date(v.t).getTime(),s,adverse:adv,sreg:v.sreg||'',freg:v.freg||'',note:v.note||''});
+   if(v.mens)await addPeriod(dk(new Date(v.t)));
+   if(adv.some(a=>RED.includes(a)))setTimeout(safety,50);else if(!o)toast('Check-in salvo.')});return}
+ if(k==='caf'){const f=openSheet(o?'Editar cafeína':'Cafeína',`<fieldset><legend>Fonte</legend>${chips('src',CAF.map(c=>c[0]),'radio',o?.src||CAF[1][0])}</fieldset>
+  <div class="two"><label class="f">Quantidade<input name="qty" type="number" step="0.5" min="0.5" value="${esc(o?.qty||1)}"></label><label class="f">Cafeína estimada (mg)<input name="mg" type="number" value="${esc(o?.mg||95)}" required><small>Valor típico; confira o rótulo e ajuste.</small></label></div>
+  <label class="f">Horário<input name="t" type="datetime-local" value="${T(o?.t)}"></label>`,async v=>{
+   const c={...(o||{}),id:o?.id||nid('caf'),type:'caf',src:v.src,qty:num(v.qty),mg:num(v.mg),t:new Date(v.t).getTime()};await save(c);if(!o)cafAlert(c)});
+  const upd=()=>{const s=f.querySelector('[name=src]:checked')?.value,base=(CAF.find(c=>c[0]===s)||[0,0])[1];if(base)f.querySelector('[name=mg]').value=Math.round(base*(+f.querySelector('[name=qty]').value||1))};
+  f.querySelectorAll('[name=src],[name=qty]').forEach(e=>e.addEventListener('change',upd));if(!o)upd();return}
+ if(k==='sleep'){const b=o?.bedT||at(dk(Date.now()-24*H),prof()?.bed||'23:30'),w=o?.wakeT||at(dk(Date.now()),prof()?.wake||'07:00');
+  openSheet(o?'Editar sono':'Sono',`<div class="two"><label class="f">Fui dormir<input name="bedT" type="datetime-local" value="${dtl(b)}" required></label><label class="f">Acordei<input name="wakeT" type="datetime-local" value="${dtl(w)}" required></label></div>
+  <fieldset><legend>Qualidade (1 = péssima, 5 = ótima)</legend>${chips('qual',['1','2','3','4','5'],'radio',String(o?.qual||''))}</fieldset>
+  <fieldset><legend>Dificuldade para pegar no sono?</legend>${chips('diff',['Não','Um pouco','Sim, bastante'],'radio',o?.diff||'')}</fieldset>
+  <label class="f">Observação<textarea name="note" rows="2">${esc(o?.note||'')}</textarea></label>`,async v=>{const bt=new Date(v.bedT).getTime(),wt=new Date(v.wakeT).getTime();if(wt<=bt){toast('O horário de acordar precisa ser depois do de dormir.');return false}
+   await save({...(o||{}),id:o?.id||nid('sleep'),type:'sleep',bedT:bt,wakeT:wt,qual:num(v.qual),diff:v.diff||'',note:v.note||''})});return}
+ if(k==='meal'){openSheet(o?'Editar refeição':'Refeição',`<label class="f">Horário<input name="t" type="datetime-local" value="${T(o?.t)}"></label>
+  <fieldset><legend>Refeição</legend>${chips('kind',['Café da manhã','Almoço','Lanche','Jantar','Ceia'],'radio',o?.kind||'')}</fieldset>
+  <fieldset><legend>Quanto comi</legend>${chips('size',['Pulei','Pouco','Normal','Bastante'],'radio',o?.size||'')}</fieldset>
+  <fieldset><legend>Apetite (1 = nenhum, 5 = muito)</legend>${chips('appetite',['1','2','3','4','5'],'radio',String(o?.appetite||''))}</fieldset>
+  <label class="f">Observação<textarea name="note" rows="2">${esc(o?.note||'')}</textarea></label>`,async v=>{await save({...(o||{}),id:o?.id||nid('meal'),type:'meal',t:new Date(v.t).getTime(),kind:v.kind||'',size:v.size||'',appetite:num(v.appetite),note:v.note||''})});return}
+ if(k==='water'){openSheet('Água',`<fieldset><legend>Quantidade</legend>${chips('ml',[['250','1 copo (250 ml)'],['500','Garrafa (500 ml)'],['750','750 ml'],['1000','1 litro']],'radio',String(o?.ml||'250'))}</fieldset><label class="f">Horário<input name="t" type="datetime-local" value="${T(o?.t)}"></label>`,async v=>{await save({...(o||{}),id:o?.id||nid('water'),type:'water',ml:num(v.ml)||250,t:new Date(v.t).getTime()})});return}
+ if(k==='ex'){openSheet(o?'Editar exercício':'Exercício',`<label class="f">Horário<input name="t" type="datetime-local" value="${T(o?.t)}"></label>
+  <fieldset><legend>Atividade</legend>${chips('kind',['Caminhada','Corrida','Natação','Musculação','Bicicleta','Dança','Yoga/alongamento','Esporte','Outra'],'radio',o?.kind||'')}</fieldset>
+  <div class="two"><label class="f">Duração (min)<input name="min" type="number" value="${esc(o?.min||30)}"></label><label class="f">Intensidade<select name="intensity">${['Leve','Moderada','Intensa'].map(x=>`<option ${o?.intensity===x?'selected':''}>${x}</option>`).join('')}</select></label></div>`,async v=>{await save({...(o||{}),id:o?.id||nid('ex'),type:'ex',t:new Date(v.t).getTime(),kind:v.kind||'Outra',min:num(v.min),intensity:v.intensity})});return}
+ if(k==='period'){openSheet('Menstruação',`<label class="f">Primeiro dia da menstruação<input name="d" type="date" value="${dk(Date.now())}" required></label>`,async v=>{await addPeriod(v.d);toast('Anotado.')});return}
+ if(k==='smed'){openSheet(o?'Editar remédio para dormir':'Remédio para dormir',`<label class="f">Qual<select name="name">${SLEEPMEDS.map(x=>`<option ${o?.name===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}<option ${o&&!SLEEPMEDS.some(x=>x.name===o.name)?'selected':''}>Outro</option></select></label><div class="two"><label class="f">Dose<input name="dose" value="${esc(o?.dose||'')}" placeholder="ex.: 3 mg"></label><label class="f">Horário<input name="t" type="datetime-local" value="${T(o?.t)}"></label></div><p class="small muted">Só registre o que foi prescrito ou orientado. Veja as interações em RITMA LAB → Remédio para dormir?</p>`,async v=>{await save({...(o||{}),id:o?.id||nid('smed'),type:'smed',name:v.name,dose:v.dose||'',t:new Date(v.t).getTime()})});return}
+ if(k==='med'){const f=openSheet(o?'Editar medicamento':'Novo medicamento',medFields(o||{ref:'lisdex'}),async v=>{await save(medFrom(v,o?.id||nid('med'),meds().length,o||{}))});bindMedForm(f);return}
+ if(k==='pause'){const ms=meds();openSheet('Registrar pausa orientada',`<div class="note">Pausas, reduções ou interrupções devem ser decididas com o seu médico. Aqui você apenas registra o que foi combinado.</div>
+  <label class="f">Medicamento<select name="medId">${ms.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
+  <div class="two"><label class="f">De<input name="from" type="date" value="${dk(Date.now())}" required></label><label class="f">Até<input name="to" type="date" value="${dk(Date.now()+2*24*H)}" required></label></div>
+  <label class="toggle"><span>Esta pausa foi orientada pelo meu médico</span><input type="checkbox" name="guided" required></label>
+  <label class="f">Observação<textarea name="note" rows="2"></textarea></label>`,async v=>{await save({id:nid('pause'),type:'pause',medId:v.medId,from:v.from,to:v.to,guided:true,note:v.note||''})})}
+}
+async function addPeriod(day){if(all('period').some(p=>Math.abs(at(p.date,'12:00')-at(day,'12:00'))<10*864e5&&p.date!==day))return toast('Já existe um início de menstruação registrado perto dessa data.');if(all('period').some(p=>p.date===day))return;await save({id:nid('period'),type:'period',date:day})}
+function cafAlert(c){const N=NS();if(!N.caffeine)return;const p=prof()||{},day=dk(c.t),tot=all('caf').filter(x=>dk(x.t)===day).reduce((s,x)=>s+(+x.mg||0),0),lim=p.cafLimit||400;
+ const late=p.cafCutoff&&hm(c.t)>p.cafCutoff;
+ if(tot>lim)toast(`Cafeína hoje: ~${Math.round(tot)} mg, acima ${p.cafLimit?'do seu limite pessoal':'da referência de 400 mg/dia para adultos saudáveis'}. A tolerância varia de pessoa para pessoa.`);
+ else if(late)toast(`Cafeína registrada depois das ${p.cafCutoff}. Ela pode ainda estar circulando na hora de dormir.`);
+ else toast(`Cafeína registrada. Total hoje: ~${Math.round(tot)} mg.`)}
+function safety(){openSheet('Quando procurar ajuda',`<p><b>Procure atendimento imediato</b> (SAMU <b>192</b> ou pronto-socorro) se tiver dor no peito, falta de ar, desmaio, palpitação forte que não passa, sinais de AVC, convulsão, reação alérgica grave, ou se perceber alucinações ou confusão.</p>
+ <p><b>Fale com seu médico em breve</b> se insônia, falta de apetite, perda de peso, ansiedade, irritabilidade ou mudanças de humor persistirem, ou se você notar extremidades frias e doloridas.</p>
+ <p>Se estiver passando por um momento emocional difícil, o CVV atende 24 h pelo <b>188</b> (ligação gratuita) ou em cvv.org.br.</p>
+ <p class="small muted">O RITMA não diagnostica e não orienta mudanças no tratamento.</p>`,null)}
+
+/* ---------- notificações ---------- */
+function paused(m,day){return all('pause').some(p=>p.medId===m.id&&day>=p.from&&day<=p.to)}
+function evs(day){const out=[],N=NS(),base=at(day,'00:00'),wd=new Date(base).getDay();
+ meds().forEach(m=>{if(paused(m,day)||m.freq==='Conforme orientação médica')return;if(m.freq==='Dias úteis'&&(wd===0||wd===6))return;
+  if(N.dose)(m.times||[]).forEach(tm=>out.push({t:at(day,tm),k:'dose',med:m.id,txt:`Horário habitual de ${m.name} ${m.dose} mg.`}))});
+ all('dose').filter(d=>d.t>base-16*H&&d.t<base+24*H).forEach(d=>{const m=S.d[d.medId];if(!m)return;const r=refOf(m);if(!r.ph||r.cont)return;
+  [['onset',r.ph.onset[0],'os primeiros efeitos podem começar a aparecer'],['peak',r.ph.eff[0],'começa o período provável de maior efeito'],['decline',r.ph.decline[0],'o efeito pode começar a diminuir'],['end',r.ph.end[0],'o efeito provavelmente está terminando']].forEach(([k,h,txt])=>{if(N[k])out.push({t:d.t+h*H,k,txt:`${m.name}: ${txt} (estimativa).`})})});
+ if(N.checkin)(N.checkinTimes||[]).forEach(tm=>out.push({t:at(day,tm),k:'checkin',txt:'Que tal um check-in rápido de concentração?'}));
+ if(N.summary)out.push({t:at(day,N.summaryTime||'21:30'),k:'summary',txt:'Seu resumo do dia está pronto no RITMA.'});
+ (N.reminders||[]).filter(r=>r.on&&(r.days==='Todos os dias'||(r.days==='Dias úteis'&&wd>0&&wd<6)||(r.days==='Fim de semana'&&(wd===0||wd===6)))).forEach(r=>out.push({t:at(day,r.time),k:'rem',txt:r.txt,rr:r.days}));
+ if(N.report){const p=prof()||{},w0=at(day,p.wake||'07:00'),w1=at(day,p.bed||'23:00');all('dose').filter(d=>dk(d.t)===day&&S.d[d.medId]).forEach(d=>{const m=S.d[d.medId],r=refOf(m);if(!r.ph||r.cont)return;[2,5,8,11].forEach(h=>{const t=d.t+h*H;if(t<w0||t>w1||h>r.ph.end[1]||out.some(e=>Math.abs(e.t-t)<45*6e4))return;const ph=phaseOf(r,h);out.push({t,k:'report',txt:`Relatório do efeito: ${fmtH(h)} desde a dose de ${m.name}, ~${Math.round(lvl(d,t)*100)}% do pico — ${ph[0].toLowerCase()} (estimativa).`})})})}
+ const baseEv=out.filter(e=>dk(e.t)===day);out.push(...factsFor(day,baseEv));
+ return out.filter(e=>dk(e.t)===day).sort((a,b)=>a.t-b.t)}
+let lastTick=Date.now();
+setInterval(()=>{const now=Date.now();if(prof())evs(dk(now)).forEach(e=>{if(e.t>lastTick&&e.t<=now){if(e.k==='dose'&&all('dose').some(d=>d.medId===e.med&&Math.abs(d.t-e.t)<3*H))return;notify(e.txt)}});lastTick=now;if(S.view==='hoje'||S.view==='curva')drawCharts()},20000);
+function toast(t){const el=document.createElement('div');el.className='toast';el.innerHTML=`<div class="tt">${STAR}<b>RITMA</b></div>`;const p=document.createElement('div');p.textContent=t;el.appendChild(p);$('#toasts').appendChild(el);setTimeout(()=>el.remove(),t.startsWith('Curiosidade')?12000:6500)}
+function notify(t){toast(t);try{if(S.pushState!=='on'&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('★ RITMA',{body:t.slice(0,300),icon:'icon-192.png',badge:'icon-192.png',tag:'ritma-'+Date.now()}))}catch{}}
+function ics(evts,daily){const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',f=t=>{const d=new Date(t);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'};
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RITMA//PT-BR','CALSCALE:GREGORIAN'];
+ evts.forEach((e,i)=>{const s=e.txt.replace(/[,;\\]/g,m=>'\\'+m);L.push('BEGIN:VEVENT',`UID:ritma-${e.t}-${i}@ritma`,`DTSTAMP:${st}`,`DTSTART:${f(e.t)}`,'DURATION:PT10M',`SUMMARY:★ RITMA · ${s}`);if(e.rr==='Dias úteis')L.push('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');else if(e.rr==='Fim de semana')L.push('RRULE:FREQ=WEEKLY;BYDAY=SA,SU');else if(daily||e.rr)L.push('RRULE:FREQ=DAILY');L.push('BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:★ RITMA — ${s}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')});
+ L.push('END:VCALENDAR');return L.join('\r\n')}
+async function offer(filename,data){try{const b=new Blob([data],{type:filename.endsWith('.ics')?'text/calendar':filename.endsWith('.csv')?'text/csv':'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Arquivo pronto: '+filename)}catch{toast('Não foi possível gerar o arquivo.')}}
+
+/* ---------- tela: hoje ---------- */
+function vHoje(){
+ const today=dk(Date.now()),now=Date.now(),p=prof();
+ const ds=all('dose').filter(d=>d.t>now-20*H&&d.t<=now+H&&S.d[d.medId]);const d=ds[ds.length-1];
+ let hero;
+ if(d){const m=S.d[d.medId],r=refOf(m),h=(now-d.t)/H,ph=phaseOf(r,h)||['Dose agendada','pre'];const[w1,...w2]=ph[0].split(' ');
+  hero=`<h1>${esc(w1)} <em>${esc(w2.join(' '))}</em></h1><p class="meta">${esc(m.name)} ${esc(d.mg)} mg às ${hm(d.t)} · há ${fmtH(Math.max(0,h))}</p><span class="sticker">${r.unknown?'aprendendo com seus registros':r.custom?'estimativa pelos seus dados':'estimativa da bula, não uma medição'}</span>
+  <div class="row" style="margin-top:18px">${d.onsetT?`<span class="small">Você sentiu começar às ${hm(d.onsetT)}</span>`:`<button class="btn sm" data-mark="onsetT" data-id="${d.id}">Senti começar agora</button>`}${d.endT?`<span class="small">Sentiu passar às ${hm(d.endT)}</span>`:d.onsetT?`<button class="btn sm" data-mark="endT" data-id="${d.id}">Senti passar agora</button>`:''}<button class="btn sm pri" data-go="curva">Ver fases</button></div>`}
+ else{const nx=evs(today).find(e=>e.k==='dose'&&e.t>now);hero=`<h1>Nenhuma dose <em>hoje</em> ainda</h1><p class="meta">${nx?'Horário habitual: '+hm(nx.t):'Quando tomar, registre aqui para ver a curva do dia.'}</p><button class="btn pri" data-form="dose">${I.plus} Registrar dose</button>`}
+ const caf=all('caf').filter(c=>dk(c.t)===today).reduce((s,c)=>s+(+c.mg||0),0);
+ const sl=all('sleep').filter(s=>dk(s.wakeT)===today).pop();
+ const ck=all('check').filter(c=>c.s?.conc).pop();
+ const bt=p?.bed?(()=>{let b=at(today,p.bed);if(b<now-6*H)b+=24*H;return b})():null;
+ const bedLvl=d&&bt&&!refOf(S.d[d.medId]).unknown?lvl(d,bt):null,bedCaf=bt?cafAmt(bt):0;
+ const up=evs(today).filter(e=>e.t>now).slice(0,4);
+ return`<section class="hero band"><div class="wrap"><div><p class="small muted" style="margin:0 0 8px">${esc(dayName(today))}</p>${hero}</div>
+ <div class="paper"><div class="fig sm"><svg data-chart="curve" data-day="${today}" data-compact="1" role="img" aria-label="Curva estimada de efeito de hoje"></svg></div></div></div></section>
+ ${alertsHtml()}
+ <section class="band"><div class="wrap grid g4">
+  <div class="card stat"><b>${Math.round(caf)} <small style="font-size:18px">mg</small></b><span>cafeína hoje${bt?` · ~${Math.round(bedCaf)} mg ainda no corpo na hora de dormir`:''}</span></div>
+  <div class="card stat"><b>${sl?fmtH((sl.wakeT-sl.bedT)/H):'—'}</b><span>${sl?`de sono${sl.qual?' · qualidade '+sl.qual+'/5':''}`:'sono da última noite não registrado'}</span></div>
+  <div class="card stat"><b>${ck?ck.s.conc+'<small style="font-size:18px">/5</small>':'—'}</b><span>${ck?'concentração no último check-in, '+(dk(ck.t)===today?'às '+hm(ck.t):new Date(ck.t).toLocaleDateString('pt-BR')):'nenhum check-in ainda'}</span></div>
+  <div class="card stat"><b>${bedLvl!=null?Math.round(bedLvl*100)+'%':'—'}</b><span>${bedLvl!=null?'do pico do remédio estimado na hora de dormir ('+esc(p.bed)+')':'nível estimado na hora de dormir aparece após registrar uma dose'}</span></div>
+ </div></section>
+ <section class="band" style="padding-top:0"><div class="wrap grid g2">
+  <div class="card"><h3>Registrar <em>agora</em></h3><div class="quick">${[['check','Check-in',I.spark],['caf','Cafeína',I.cup],['meal','Refeição',I.fork],['sleep','Sono',I.moon],['water','Água',I.drop],['ex','Exercício',I.run]].map(([k,l,i])=>`<button class="tile" data-form="${k}">${i}${l}</button>`).join('')}</div></div>
+  <div class="card"><h3>Próximos <em>avisos</em></h3>${up.length?`<table><tbody>${up.map(e=>`<tr><td class="n"><b>${hm(e.t)}</b></td><td>${esc(e.txt)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Nada mais programado para hoje.</p>'}<button class="btn sm ghost" data-go="notif">Central de notificações</button><button class="btn sm ghost" data-go="meds">Trocar ou alterar remédio</button>
+  ${bedLvl!=null&&bedLvl>.3?`<p class="note" style="margin-top:12px">Pela curva de referência, uma parte relevante do remédio ainda estaria circulando na hora em que você costuma dormir. Se você está dormindo mal, vale levar esse dado ao seu médico — horário e formulação são ajustes que só ele pode avaliar.</p>`:''}</div>
+ </div></section>
+ <section class="band" style="padding-top:0"><div class="wrap grid g2">${learnedCard()}${cycleCard()}</div></section>
+ ${(()=>{const f=FACTS.filter(f=>!f[0]||meds().some(m=>CLS[m.ref]===f[0]));if(!f.length)return'';const x=f[Math.floor(at(today,'12:00')/864e5)%f.length];return`<section class="band" style="padding-top:0"><div class="wrap"><div class="card" style="background:var(--pink2)"><h3>${STAR}Curiosidade <em>do dia</em></h3><p style="font-size:18px;margin:0">${esc(x[1])}</p>${x[2]?`<p class="small" style="margin:8px 0 0">Fonte: <a href="${SRC[x[2]][1]}">${esc(SRC[x[2]][0])}</a></p>`:''}</div></div></section>`})()}`}
+
+/* ---------- tela: curva ---------- */
+function vCurva(){
+ const day=S.curveDay,t0=winStart(day),ds=all('dose').filter(d=>d.t>=t0&&d.t<t0+24*H&&S.d[d.medId]),d=ds[ds.length-1];
+ const m=d&&S.d[d.medId],r=m&&refOf(m),ps=m&&personal(m.id);
+ const row=(n,a,c,src)=>`<li><b>${n}</b><div><span class="t">${d?rng(d.t,a):'—'}</span> <span class="muted small">(${fmtH(a[0])} a ${fmtH(a[1])} após a dose)</span><br><span class="small">Confiança: ${esc(c)}${src?' · '+src:''}</span></div></li>`;
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}Curva do <em>efeito</em></h1><p>Concentração relativa estimada a partir das bulas, com as fases prováveis. Seu corpo pode ser diferente — por isso ela é mostrada em faixas, não em horários exatos.</p></div>
+ <div class="row" style="margin-bottom:14px"><button class="btn sm" data-cd="-1" aria-label="Dia anterior">←</button><input type="date" class="btn sm" id="cday" value="${day}"><button class="btn sm" data-cd="1" aria-label="Próximo dia">→</button><button class="btn sm ghost" data-cd="0">Hoje</button></div>
+ <div class="card"><div class="fig"><svg data-chart="curve" data-day="${day}" role="img" aria-label="Curva estimada do dia"></svg></div>
+ <div class="legend">${[...new Set(ds.map(x=>x.medId))].map(id=>`<span><i class="sw" style="background:${S.d[id].color}"></i>${esc(S.d[id].name)} — % do pico de uma dose</span>`).join('')}<span><i class="sw" style="background:color-mix(in srgb,var(--acc) 22%,transparent)"></i>maior efeito provável</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--acc) 50%,transparent) 0 2px,transparent 2px 5px)"></i>pico de concentração (bula)</span><span><i class="sw" style="background:color-mix(in srgb,var(--soft) 18%,transparent)"></i>início / declínio</span><span><i class="sw" style="border-style:dashed;border-color:var(--caf)"></i>cafeína no corpo (mg)</span><span><i class="sw" style="border-color:var(--bed);border-style:dashed"></i>hora de dormir</span>${ps&&(ps.on.n>=3||ps.du.n>=3)?'<span><i class="sw" style="border-style:dotted"></i>seu padrão registrado</span>':''}</div>
+ ${!ds.length?'<p class="empty" style="margin-top:12px">Nenhuma dose registrada neste dia.</p>':''}</div>
+ ${d&&(r.unknown||r.cont)?`<div class="grid g2" style="margin-top:26px"><div class="card"><h3>${esc(m.name)} ${esc(d.mg)} mg às ${hm(d.t)}</h3><p>${esc(r.pkNote)}</p>${r.cont?`<ol class="phases" style="padding:0;margin:0"><li><b>Administração</b><div><span class="t">${hm(d.t)}</span></div></li>${row('Pico no sangue',r.ph.pk[0],r.conf.pk)}</ol>`:'<button class="btn sm" data-go="hoje">Ir para Hoje e marcar “senti começar”</button>'}</div><div class="card"><h3>Fontes</h3><p class="small">${r.refs.map(k=>`<a href="${SRC[k][1]}">${esc(SRC[k][0])}</a>`).join('<br>')}</p></div></div>`:''}
+ ${d&&!r.unknown&&!r.cont?`<div class="grid g2" style="margin-top:26px"><div class="card"><h3>Fases — ${esc(m.name)} ${esc(d.mg)} mg às ${hm(d.t)}</h3><ol class="phases" style="padding:0;margin:0">
+  <li><b>Administração</b><div><span class="t">${hm(d.t)}</span> · ${esc(d.food)}</div></li>
+  ${row('Início estimado',r.ph.onset,r.conf.onset)}
+  ${r.ph.pk.map((p,i)=>row(r.ph.pk.length>1?`Pico de concentração ${i+1}`:'Pico de concentração',p,r.conf.pk)).join('')}
+  ${row('Maior efeito percebido (provável)',r.ph.eff,r.conf.eff)}
+  ${row('Declínio',r.ph.decline,r.conf.decline)}
+  ${row('Finalização estimada',r.ph.end,r.conf.end)}</ol></div>
+  <div class="card"><h3>Como ler</h3><p><b>Pico de concentração</b> é quando há mais fármaco no sangue (medido em estudos). <b>Maior efeito percebido</b> é quando a pessoa costuma sentir mais — e nem sempre coincide: o efeito pode vir antes ou depois do pico, e há tolerância aguda ao longo do dia com o metilfenidato.</p><p class="small">${esc(r.pkNote)}</p>
+  <h3 style="margin-top:14px">Seu <em>padrão</em></h3>${ps.on.n||ps.du.n?`<table><tbody><tr><td>Início que você sentiu</td><td class="n">${ps.on.n?fmtH(ps.on.v)+' após a dose':'—'}</td><td class="n muted">n=${ps.on.n}</td></tr><tr><td>Duração que você sentiu</td><td class="n">${ps.du.n?fmtH(ps.du.v):'—'}</td><td class="n muted">n=${ps.du.n}</td></tr></tbody></table><p class="small muted">${ps.on.n<3?'Com 3 registros ou mais, seu padrão aparece na curva como linhas pontilhadas.':'São observações suas, não evidência farmacológica.'}</p>`:'<p class="muted small">Use “Senti começar” e “Senti passar” na tela Hoje. Com alguns registros, o RITMA compara o seu padrão com a referência.</p>'}
+  <p class="small">Fontes: ${r.refs.map(k=>`<a href="${SRC[k][1]}">${esc(SRC[k][0])}</a>`).join(' · ')}</p></div></div>`:''}
+ </div></div>`}
+
+/* ---------- tela: hábitos ---------- */
+function vHabitos(){const today=dk(Date.now()),p=prof()||{};
+ const cs=all('caf').filter(c=>dk(c.t)===today),tot=cs.reduce((s,c)=>s+(+c.mg||0),0),lim=p.cafLimit||400;
+ const w7=[...Array(7)].map((_,i)=>dk(Date.now()-i*24*H));
+ const water=all('water').filter(w=>dk(w.t)===today).reduce((s,w)=>s+(+w.ml||0),0);
+ const list=(arr,fn)=>arr.length?arr.slice(-6).reverse().map(fn).join(''):'<p class="muted small">Nada registrado ainda.</p>';
+ const item=(x,ic,txt)=>`<div class="entry">${ic}<div>${txt}</div><div class="row"><button class="btn sm ghost" data-edit="${x.id}">Editar</button></div></div>`;
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}Hábitos que <em>mexem</em> no efeito</h1><p>Cafeína, sono, comida e movimento. Registrar ajuda a separar o que é do remédio e o que é do dia.</p></div>
+ <div class="grid g2">
+ <div class="card"><h3>Cafeína</h3><div class="stat"><b>${Math.round(tot)} mg</b><span>hoje · referência populacional: até 400 mg/dia para adultos saudáveis (FDA/EFSA)${p.cafLimit?` · seu limite pessoal: ${p.cafLimit} mg`:''}</span></div>
+  <div class="bar"><span>hoje</span><i style="width:${Math.min(100,tot/lim*100)}%;${tot>lim?'background:var(--warn)':''}"></i><s>${Math.round(tot/lim*100)}%</s></div>
+  <p class="small muted">A referência não vale para todos: gestação, problemas cardíacos, ansiedade e alguns remédios mudam a tolerância. Estimulantes para TDAH e cafeína podem somar efeitos em frequência cardíaca, ansiedade e sono.</p>
+  <div class="row"><button class="btn pri sm" data-form="caf">${I.plus} Cafeína</button><button class="btn sm" data-limits>Limite pessoal e horário de corte</button></div>
+  ${list(cs,c=>item(c,I.cup,`<b>${esc(c.src)}</b> × ${esc(c.qty)} · ~${esc(c.mg)} mg · ${hm(c.t)}`))}</div>
+ <div class="card"><h3>Sono</h3>${list(all('sleep'),s=>item(s,I.moon,`<b>${fmtH((s.wakeT-s.bedT)/H)}</b> · ${hm(s.bedT)}→${hm(s.wakeT)} (${new Date(s.wakeT).toLocaleDateString('pt-BR')})${s.qual?' · qualidade '+s.qual+'/5':''}${s.diff?' · dificuldade: '+esc(s.diff.toLowerCase()):''}`))}<button class="btn pri sm" data-form="sleep">${I.plus} Sono</button></div>
+ <div class="card"><h3>Alimentação e água</h3><div class="stat"><b>${(water/1000).toLocaleString('pt-BR')} L</b><span>de água registrada hoje</span></div><div class="row" style="margin:8px 0"><button class="btn sm" data-water>+ 1 copo (250 ml)</button><button class="btn pri sm" data-form="meal">${I.plus} Refeição</button></div>
+  ${list(all('meal'),x=>item(x,I.fork,`<b>${esc(x.kind||'Refeição')}</b> · ${esc(x.size||'')} · ${hm(x.t)} ${new Date(x.t).toLocaleDateString('pt-BR')}${x.appetite?' · apetite '+x.appetite+'/5':''}`))}
+  <p class="small muted">Perda de apetite é um efeito comum dos estimulantes. Comer antes de a dose fazer efeito ou após o declínio é uma estratégia frequentemente sugerida — combine com seu médico.</p></div>
+ <div class="card"><h3>Exercício</h3>${list(all('ex'),x=>item(x,I.run,`<b>${esc(x.kind)}</b> · ${esc(x.min)} min · ${esc((x.intensity||'').toLowerCase())} · ${hm(x.t)} ${new Date(x.t).toLocaleDateString('pt-BR')}`))}<button class="btn pri sm" data-form="ex">${I.plus} Exercício</button>
+  <p class="small muted">Últimos 7 dias: ${all('ex').filter(x=>w7.includes(dk(x.t))).reduce((s,x)=>s+(+x.min||0),0)} min de atividade.</p></div>
+ </div></div></div>`}
+
+/* ---------- tela: calendário ---------- */
+function dayItems(day){
+ const L=[];all('dose').filter(d=>dk(d.t)===day).forEach(d=>{const m=S.d[d.medId],r=refOf(m);L.push([d.t,d,m?I.pill(m.color):I.pill(),`<b>${esc(m?.name||'Medicamento removido')} ${esc(d.mg)} mg</b> · ${hm(d.t)} · ${esc(d.food)}${r?.ph&&!r.cont?`<br><span class="small muted">Duração estimada: até ${rng(d.t,r.ph.end)}${d.onsetT?' · sentiu começar '+hm(d.onsetT):''}${d.endT?' · passar '+hm(d.endT):''}</span>`:''}${d.note?'<br><span class="small">'+esc(d.note)+'</span>':''}`])});
+ all('check').filter(c=>dk(c.t)===day).forEach(c=>L.push([c.t,c,I.spark,`<b>Check-in ${hm(c.t)}</b><br><span class="small">${MET.filter(([k])=>c.s?.[k]).map(([k,l])=>l+' '+c.s[k]).join(' · ')}${c.adverse?.length?'<br>Efeitos: '+esc(c.adverse.join(', ')):''}${c.note?'<br>'+esc(c.note):''}</span>`]));
+ all('caf').filter(c=>dk(c.t)===day).forEach(c=>L.push([c.t,c,I.cup,`${esc(c.src)} · ~${esc(c.mg)} mg · ${hm(c.t)}`]));
+ all('sleep').filter(s=>dk(s.wakeT)===day).forEach(s=>L.push([s.bedT,s,I.moon,`Sono: ${fmtH((s.wakeT-s.bedT)/H)} (${hm(s.bedT)}→${hm(s.wakeT)})${s.qual?' · qualidade '+s.qual+'/5':''}`]));
+ all('meal').filter(c=>dk(c.t)===day).forEach(c=>L.push([c.t,c,I.fork,`${esc(c.kind||'Refeição')} · ${esc(c.size)} · ${hm(c.t)}`]));
+ all('water').filter(c=>dk(c.t)===day).forEach(c=>L.push([c.t,c,I.drop,`Água ${esc(c.ml)} ml · ${hm(c.t)}`]));
+ all('smed').filter(c=>dk(c.t)===day).forEach(c=>L.push([c.t,c,I.moon,`Remédio para dormir: ${esc(c.name)} ${esc(c.dose)} · ${hm(c.t)}`]));
+ all('ex').filter(c=>dk(c.t)===day).forEach(c=>L.push([c.t,c,I.run,`${esc(c.kind)} · ${esc(c.min)} min · ${hm(c.t)}`]));
+ return L.sort((a,b)=>a[0]-b[0])}
+function vCal(){
+ const M=S.calM,y=M.getFullYear(),mo=M.getMonth(),today=dk(Date.now());
+ const dosesBy={};all('dose').forEach(d=>(dosesBy[dk(d.t)]=dosesBy[dk(d.t)]||[]).push(d));
+ const checkDays=new Set(all('check').map(c=>dk(c.t)));
+ let body;
+ if(S.calYear){body=`<div class="year">${[...Array(12)].map((_,m)=>{const first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),off=first.getDay();return`<div><button class="btn ghost sm" data-month="${m}">${first.toLocaleDateString('pt-BR',{month:'long'})}</button><div class="mini">${'<i style="visibility:hidden"></i>'.repeat(off)}${[...Array(n)].map((_,i)=>`<i class="${dosesBy[dk(new Date(y,m,i+1))]?'on':''}" title="${i+1}"></i>`).join('')}</div></div>`}).join('')}</div>`}
+ else{const first=new Date(y,mo,1),start=new Date(y,mo,1-first.getDay());
+  body=`<div class="cal">${['dom','seg','ter','qua','qui','sex','sáb'].map(d=>`<div class="h">${d}</div>`).join('')}${[...Array(42)].map((_,i)=>{const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=dk(dt),ds=dosesBy[k]||[];
+   return`<button class="day ${dt.getMonth()!==mo?'out':''} ${k===today?'today':''}" data-day="${k}" aria-pressed="${k===S.calSel}"><b>${dt.getDate()}</b><span class="ps">${ds.slice(0,3).map(d=>I.pill(S.d[d.medId]?.color)).join('')}</span>${checkDays.has(k)?'<span class="dot" title="check-in"></span>':''}</button>`}).join('')}</div>`}
+ const items=dayItems(S.calSel);
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}${S.calYear?y:`${M.toLocaleDateString('pt-BR',{month:'long'})} <em>${y}</em>`}</h1><p>Cada pílula é uma dose registrada, na cor do medicamento.</p></div>
+ <div class="row" style="margin-bottom:14px"><button class="btn sm" data-cm="-1" aria-label="Anterior">←</button><button class="btn sm" data-cm="1" aria-label="Próximo">→</button><button class="btn sm ghost" data-cm="0">Hoje</button><button class="btn sm" data-cy>${S.calYear?'Ver mês':'Ver ano'}</button>
+ <span class="legend" style="margin:0">${meds().map(m=>`<span><i class="sw" style="background:${m.color}"></i>${esc(m.name)}</span>`).join('')}</span></div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start"><div class="card">${body}</div>
+ <div class="card"><h3>${esc(dayName(S.calSel))}</h3>${items.length?items.map(([,x,ic,txt])=>`<div class="entry">${ic}<div>${txt}</div><div class="row"><button class="btn sm ghost" data-edit="${x.id}">Editar</button><button class="btn sm ghost danger" data-del="${x.id}">Apagar</button></div></div>`).join(''):'<p class="empty">Nenhum registro neste dia.</p>'}
+ <div class="row" style="margin-top:12px"><button class="btn sm" data-curveday="${S.calSel}">Ver curva deste dia</button></div></div></div></div></div>`}
+
+/* ---------- tela: insights ---------- */
+function pear(xs,ys){const n=xs.length;if(n<5)return null;const mx=avg(xs),my=avg(ys);let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(xs[i]-mx)*(ys[i]-my);b+=(xs[i]-mx)**2;c+=(ys[i]-my)**2}return b&&c?a/Math.sqrt(b*c):null}
+function rTxt(r,n){if(r==null)return`<span class="muted">precisa de pelo menos 5 dias com os dois registros (há ${n})</span>`;const a=Math.abs(r),f=a<.2?'praticamente nenhuma relação':a<.4?'relação fraca':a<.6?'relação moderada':'relação forte';return`<b>${f}</b> ${r>0?'positiva':'negativa'} (r = ${r1(r)}, n = ${n})`}
+function vInsights(){
+ const checks=all('check').filter(c=>c.s?.conc),doses=all('dose');
+ const days=[...new Set(checks.map(c=>dk(c.t)))];
+ const concDay=d=>avg(checks.filter(c=>dk(c.t)===d).map(c=>+c.s.conc));
+ const pair=(fx,fy)=>{const xs=[],ys=[];days.forEach(d=>{const x=fx(d),y=fy(d);if(x!=null&&y!=null){xs.push(x);ys.push(y)}});return[pear(xs,ys),xs.length]};
+ const sleepH=d=>{const s=all('sleep').find(x=>dk(x.wakeT)===d);return s?(s.wakeT-s.bedT)/H:null};
+ const sleepQ=d=>{const s=all('sleep').find(x=>dk(x.wakeT)===d);return s?.qual||null};
+ const cafD=d=>{const c=all('caf').filter(x=>dk(x.t)===d);return c.length?c.reduce((s,x)=>s+(+x.mg||0),0):0};
+ const anxD=d=>avg(all('check').filter(c=>dk(c.t)===d&&c.s?.anx).map(c=>+c.s.anx));
+ const doseHr=d=>{const x=doses.filter(z=>dk(z.t)===d).pop();if(!x)return null;const t=new Date(x.t);return t.getHours()+t.getMinutes()/60};
+ const nextQ=d=>sleepQ(dk(at(d,'12:00')+24*H));
+ const rs=[['Horas de sono × concentração do dia',pair(sleepH,concDay)],['Qualidade do sono × concentração do dia',pair(sleepQ,concDay)],['Cafeína do dia × ansiedade registrada',(()=>{const xs=[],ys=[];days.forEach(d=>{const a=anxD(d);if(a!=null){xs.push(cafD(d));ys.push(a)}});return[pear(xs,ys),xs.length]})()],['Horário da última dose × qualidade do sono seguinte',(()=>{const xs=[],ys=[];[...new Set(doses.map(x=>dk(x.t)))].forEach(d=>{const a=doseHr(d),b=nextQ(d);if(a!=null&&b!=null){xs.push(a);ys.push(b)}});return[pear(xs,ys),xs.length]})()]];
+ const bk=[[0,2],[2,4],[4,6],[6,8],[8,10],[10,16]],bs=bk.map(([a,b])=>{const v=checks.map(c=>{const d=doses.filter(x=>x.t<=c.t&&c.t-x.t<16*H).pop();return d?[(c.t-d.t)/H,+c.s.conc]:null}).filter(x=>x&&x[0]>=a&&x[0]<b).map(x=>x[1]);return[a,b,avg(v),v.length]});
+ const wd=['dom','seg','ter','qua','qui','sex','sáb'].map((n,i)=>{const v=checks.filter(c=>new Date(c.t).getDay()===i).map(c=>+c.s.conc);return[n,avg(v),v.length]});
+ const combos={};checks.forEach(c=>{const d=doses.filter(x=>x.t<=c.t&&c.t-x.t<16*H).pop();if(!d||!S.d[d.medId])return;const k=S.d[d.medId].name+' '+d.mg+' mg';(combos[k]=combos[k]||[]).push(+c.s.conc)});
+ const per=(a,b)=>{const s=Date.now()-a*24*H,e=Date.now()-b*24*H,cc=checks.filter(c=>c.t>s&&c.t<=e).map(c=>+c.s.conc),sl=all('sleep').filter(x=>x.wakeT>s&&x.wakeT<=e).map(x=>(x.wakeT-x.bedT)/H),cf=all('caf').filter(x=>x.t>s&&x.t<=e).reduce((q,x)=>q+(+x.mg||0),0);return[avg(cc),avg(sl),cf/7]};
+ const w1=per(7,0),w0=per(14,7);
+ const bars=(rows)=>rows.map(([l,v,n])=>`<div class="bar"><span>${l}</span>${v!=null?`<i style="width:${v/5*100}%"></i>`:'<i style="width:0;border:0"></i>'}<s>${v!=null?r1(v):'—'}${n?'':''}</s></div>`).join('');
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}Seus <em>padrões</em></h1><p>Relações encontradas nos seus registros. Correlação não é causa: um dia ruim pode ter várias explicações ao mesmo tempo.</p></div>
+ <div style="margin-bottom:16px">${learnedCard()}</div>${checks.length<3?'<p class="empty">Faça alguns check-ins de concentração por alguns dias e os padrões começam a aparecer aqui.</p>':''}
+ <div class="grid g2">
+ <div class="card"><h3>Últimos 14 dias</h3><div class="fig sm"><svg data-chart="week" role="img" aria-label="Concentração média e horas de sono por dia"></svg></div><div class="legend"><span><i class="sw" style="background:var(--acc)"></i>concentração média (1–5)</span><span><i class="sw" style="background:var(--bed)"></i>horas de sono (escala 0–12)</span></div></div>
+ <div class="card"><h3>Semana atual × anterior</h3><table class="stack"><thead><tr><th></th><th>Últimos 7 dias</th><th>7 dias antes</th></tr></thead><tbody>
+  <tr><td>Concentração média</td><td data-l="Últimos 7 dias" class="n">${r1(w1[0])}</td><td data-l="7 dias antes" class="n">${r1(w0[0])}</td></tr>
+  <tr><td>Sono médio</td><td data-l="Últimos 7 dias" class="n">${w1[1]!=null?fmtH(w1[1]):'—'}</td><td data-l="7 dias antes" class="n">${w0[1]!=null?fmtH(w0[1]):'—'}</td></tr>
+  <tr><td>Cafeína média/dia</td><td data-l="Últimos 7 dias" class="n">${Math.round(w1[2])} mg</td><td data-l="7 dias antes" class="n">${Math.round(w0[2])} mg</td></tr></tbody></table></div>
+ <div class="card"><h3>Concentração por tempo desde a dose</h3>${bars(bs.map(([a,b,v,n])=>[`${a}–${b} h`,v,n]))}<p class="small muted">Média dos check-ins em cada janela. Ajuda a ver a sua duração percebida — compare com a curva de referência.</p></div>
+ <div class="card"><h3>Relações</h3><table><tbody>${rs.map(([l,[r,n]])=>`<tr><td>${l}</td><td>${rTxt(r,n)}</td></tr>`).join('')}</tbody></table><p class="small muted">r vai de −1 a 1. Mesmo uma relação forte pode vir de um terceiro fator (estresse, ciclo, prazos).</p></div>
+ <div class="card"><h3>Remédio para dormir × dia seguinte</h3>${(()=>{const w=[],wo=[];days.forEach(d=>{const prev=dk(at(d,'12:00')-24*H),took=all('smed').some(x=>(dk(x.t)===prev&&new Date(x.t).getHours()>=12)||(dk(x.t)===d&&new Date(x.t).getHours()<6));(took?w:wo).push(concDay(d))});return w.length<3||wo.length<3?`<p class="muted small">Precisa de pelo menos 3 dias com e 3 sem remédio para dormir na noite anterior (há ${w.length} e ${wo.length}).</p>`:bars([['Com',avg(w),w.length],['Sem',avg(wo),wo.length]])+'<p class="small muted">Concentração média no dia seguinte. Correlação, não causa.</p>'})()}</div>
+ <div class="card"><h3>Dias da semana</h3>${bars(wd)}<p class="small muted">Concentração média por dia da semana.</p></div>
+ <div class="card"><h3>Seu padrão × referência</h3><table class="stack"><thead><tr><th>Medicamento</th><th>Início sentido</th><th>Duração sentida</th><th>Referência</th></tr></thead><tbody>${meds().map(m=>{const p=personal(m.id),r=refOf(m);return`<tr><td><i class="sw" style="background:${m.color}"></i>${esc(m.name)}</td><td data-l="Início sentido">${p.on.n?fmtH(p.on.v)+` (n=${p.on.n})`:'—'}</td><td data-l="Duração sentida">${p.du.n?fmtH(p.du.v)+` (n=${p.du.n})`:'—'}</td><td data-l="Referência">${refSummary(r)}</td></tr>`}).join('')}</tbody></table>
+ ${Object.keys(combos).length>1?`<h3 style="margin-top:14px">Por medicamento e dose</h3>${bars(Object.entries(combos).map(([k,v])=>[k,avg(v),v.length]))}`:''}</div>
+ </div></div></div>`}
+
+/* ---------- tela: LAB ---------- */
+const EV={a:['Interação comprovada / bem estabelecido','ev-a'],b:['Evidência clínica limitada','ev-b'],c:['Associação observacional','ev-c'],d:['Evidência insuficiente','ev-d']};
+const LAB=[
+ ['Farmacocinética e farmacodinâmica','Como os remédios agem','O metilfenidato (Ritalina, Ritalina LA, Concerta) bloqueia a recaptação de dopamina e noradrenalina, aumentando sua disponibilidade nas sinapses. A lisdexanfetamina (Venvanse) é um pró-fármaco: chega inativa e é convertida no sangue em dextroanfetamina, que além de bloquear a recaptação também libera dopamina e noradrenalina.','Mecanismos e curvas de concentração estão bem descritos nas bulas e em estudos de farmacocinética.','Como a concentração no sangue se traduz em efeito em cada pessoa varia muito e ainda não é previsível individualmente.','a',['vyv','conl','mph']],
+ ['Início e duração','Quanto tempo cada formulação dura','Liberação imediata (Ritalina): ação de cerca de 3–4 h. Ritalina LA: dois picos, ~8 h. Concerta: formulação de ~12 h. Venvanse: em estudos com adultos, efeito medido de ~2 h até 14 h após a dose. Modafinila: pico no sangue em 2–4 h e meia-vida de ~15 h. Atomoxetina (Atentah): não tem curva de efeito diária — o efeito aparece ao longo de semanas.','Faixas de duração vêm de estudos clínicos e bulas.','A duração que você sente pode ser menor ou maior; sono, alimentação e estresse mudam a percepção.','a',['vyv','rla','con','mph']],
+ ['Picos','Pico de concentração não é pico de efeito','O momento de maior concentração no sangue (Tmax) não é necessariamente o momento em que você se sente mais focado. Com o metilfenidato há tolerância aguda: ao longo do mesmo dia, a mesma concentração pode produzir menos efeito — um dos motivos para o perfil ascendente do Concerta.','Tolerância aguda ao metilfenidato foi descrita em estudos controlados.','O equivalente para lisdexanfetamina e a magnitude em cada pessoa são menos claros.','b',['pmTol','con']],
+ ['Cafeína e estimulantes','Cafeína + remédio para TDAH','Para adultos saudáveis, FDA e EFSA citam até ~400 mg/dia como quantidade geralmente não associada a efeitos perigosos (EFSA: até 200 mg de uma vez). A meia-vida da cafeína é de cerca de 5 h, mas varia muito entre pessoas.','Cafeína aumenta alerta, frequência cardíaca e pode atrapalhar o sono — efeitos que se somam aos de estimulantes.','Não há bons estudos sobre limites seguros específicos para quem usa estimulantes; a orientação deve ser individual.','b',['fdacaf','efsa']],
+ ['Alimentação','Comida e absorção','Com o Venvanse, tomar após refeição atrasa o pico em cerca de 1 h, sem mudar muito a quantidade total absorvida. Perda de apetite é um dos efeitos adversos mais comuns dos estimulantes. Para anfetaminas, a bula cita que substâncias que acidificam ou alcalinizam a urina alteram os níveis no sangue.','Atraso de absorção com alimento e redução de apetite são descritos em bula.','Efeitos de alimentos específicos (sucos, vitamina C) na prática diária têm evidência limitada.','a',['vyv','conl']],
+ ['Sono e funções executivas','Sono ruim e foco','Privação de sono piora atenção e funções executivas — isso é bem estabelecido. Insônia é um efeito adverso frequente de estimulantes, especialmente com doses mais tarde ou formulações longas.','Metanálises indicam que estimulantes podem atrasar o início do sono e reduzir sua duração em parte das pessoas.','Quem é mais suscetível e qual horário é melhor para cada pessoa ainda é individual.','c',['pmSleep','vyv']],
+ ['Exercícios','Movimento e atenção','Exercício aeróbico agudo tende a melhorar levemente funções executivas logo depois, e atividade regular favorece o sono.','Metanálises mostram efeitos pequenos a moderados em funções executivas.','Os estudos em adultos com TDAH são heterogêneos; não substitui tratamento.','c',['pmEx']],
+ ['Tolerância e uso prolongado','Tolerância, pausas e interrupção','Tolerância farmacológica é quando a mesma dose passa a produzir menos efeito. Pausas (drug holidays) são usadas por alguns médicos, principalmente em crianças, para avaliar necessidade ou reduzir efeitos como perda de apetite.','Há estudos sobre pausas, mas com resultados variados.','Não há consenso de que pausas previnam tolerância em adultos. Interromper por conta própria pode trazer de volta os sintomas e, com doses altas, cansaço e humor deprimido. Qualquer mudança deve ser decidida com o médico.','b',['pmHol','pmTol']],
+ ['Efeitos adversos','O que é comum e o que é alerta','Comuns: menos apetite, insônia, boca seca, dor de cabeça, aumento de frequência cardíaca e pressão, irritabilidade, ansiedade. Alertas: dor no peito, desmaio, palpitações fortes, sintomas psicóticos ou maníacos, dedos frios/dolorosos, ereção prolongada (metilfenidato).','Listados nas bulas a partir de estudos clínicos e farmacovigilância.','A frequência individual depende de dose, formulação e histórico.','a',['vyv','conl']],
+ ['Interações medicamentosas','Combinações que exigem atenção','Contraindicado com inibidores da MAO (ou até 14 dias após). Atenção com remédios serotoninérgicos (risco de síndrome serotoninérgica com anfetaminas), anti-hipertensivos (efeito pode diminuir) e agentes que alteram o pH urinário (anfetaminas). Álcool com metilfenidato forma etilfenidato e pode aumentar efeitos.','Interações com IMAO e pH urinário estão em bula.','Os dados sobre álcool vêm de poucos estudos.','a',['vyv','conl','pmEtoh']],
+ ['Fatores que alteram a resposta','Por que um dia funciona e outro não','Horário da dose, comida, sono, estresse, outros remédios e cafeína podem alterar absorção ou percepção. Fatores genéticos (como CES1 para metilfenidato) e o ciclo hormonal vêm sendo estudados.','Comida e pH urinário afetam a farmacocinética de forma documentada.','Genética e ciclo menstrual ainda têm evidência insuficiente para uso individual.','d',['vyv','anvisa']],
+ ['Cuidados','Uso seguro no dia a dia','Metilfenidato e lisdexanfetamina são substâncias de controle especial no Brasil (lista A3, receita amarela). Guarde em local seguro, não compartilhe e não mude dose ou horário sem orientação.','Regras de prescrição e dispensação estão na Portaria 344/98.','—','a',['port344','anvisa']]
+];
+const INTER=[['Cafeína','Soma de efeitos estimulantes (coração, ansiedade, sono)','Percepção e efeitos','b'],['Outros estimulantes / descongestionantes','Soma de efeitos cardiovasculares','Efeitos','b'],['Refeição','Atrasa o pico do Venvanse em ~1 h','Farmacocinética','a'],['Agentes acidificantes/alcalinizantes','Mudam níveis de anfetamina no sangue','Farmacocinética','a'],['Sono insuficiente','Piora atenção independentemente do remédio','Percepção','a'],['Álcool','Com metilfenidato forma etilfenidato; soma de efeitos','Farmacocinética','b'],['Inibidores da MAO','Contraindicado — risco de crise hipertensiva','Farmacodinâmica','a'],['Antidepressivos serotoninérgicos','Risco de síndrome serotoninérgica (anfetaminas)','Farmacodinâmica','a'],['Suplementos','Poucos dados; alguns contêm cafeína ou estimulantes','Variável','d'],['Estresse','Muda a percepção de foco e ansiedade','Percepção','c'],['Exercício','Pode melhorar foco e sono','Percepção','c'],['Horário da dose','Doses tardias aumentam risco de insônia','Farmacocinética + percepção','c'],['Ciclo hormonal, genética','Em estudo','Variável','d']];
+function vLab(){const c=S.labCat;
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}RITMA <em>LAB</em></h1><p>O que a ciência sabe — e o que ainda não sabe — sobre os remédios e os fatores do dia a dia. Atualizado em 04/12/2026.</p></div>
+ <div class="cats scroll">${['Tudo','Seus remédios','Remédio para dormir?','O que pode interferir?'].concat(LAB.map(l=>l[0])).map((n,i)=>`<button class="btn sm ${c===i?'pri':''}" data-cat="${i}">${esc(n)}</button>`).join('')}</div>
+ ${c===1?(meds().length?meds().map(m=>`<div class="card" style="margin-bottom:16px"><h2 style="font-size:26px;margin-bottom:6px">${esc(m.name)}</h2>${infoHtml(m)}</div>`).join(''):'<p class="empty">Cadastre um medicamento para ver as informações.</p>'):''}
+ ${c===2?sleepHtml():''}
+ ${c===3||c===0?`<div class="card" style="margin-bottom:24px"><h3>O que pode <em>interferir?</em></h3><table class="stack"><thead><tr><th>Fator</th><th>O que pode acontecer</th><th>Altera</th><th>Evidência</th></tr></thead><tbody>${INTER.map(([f,e,t,v])=>`<tr><td><b>${f}</b></td><td data-l="Efeito">${e}</td><td data-l="Altera">${t}</td><td data-l="Evidência"><span class="pill ${EV[v][1]}">${EV[v][0]}</span></td></tr>`).join('')}</tbody></table></div>`:''}
+ ${c===0||c>3?`<div class="lab">${LAB.filter((_,i)=>c===0||c===i+4).map(([cat,t,b,sci,unk,ev,refs])=>`<article class="card"><p class="small muted" style="margin:0 0 4px">${cat}</p><h3>${t}</h3><span class="pill ${EV[ev][1]}">${EV[ev][0]}</span><p>${b}</p><dl><dt>O que a ciência mostra</dt><dd>${sci}</dd><dt>O que ainda não está estabelecido</dt><dd>${unk}</dd><dt>Fontes</dt><dd class="small">${refs.map(k=>`<a href="${SRC[k][1]}">${esc(SRC[k][0])}</a>`).join('<br>')}</dd></dl><p class="small muted" style="margin:8px 0 0">Atualizado em 04/12/2026</p></article>`).join('')}</div>`:''}
+ <p class="note">Conteúdo educativo. Não substitui a orientação do seu médico ou farmacêutico.</p></div></div>`}
+
+/* ---------- informações por remédio (bulas) ---------- */
+const APP_VER='2026-12-05g';
+const NEWS=['Correção: seus dados agora ficam salvos na sua conta em todos os aparelhos (e, se a conexão cair, ficam guardados no aparelho até serem enviados)','Rodapé com a assinatura: desenvolvido por Emanuelle Thesbita, 2026','Importar suas menstruações do Clue (via app Saúde do iPhone) em Perfil → Ciclo menstrual','Sugestões de lembretes pessoais feitas a partir dos seus registros','Relatórios do efeito ao longo do dia, alternados com as curiosidades','Avisos na tela Hoje quando sono ou alimentação estão desregulados, com o que pode ajudar','Alerta de dose tardia: o RITMA mostra quanto do remédio ainda estaria no corpo na hora de dormir e pergunta se você quer tomar mesmo assim','“O RITMA percebeu”: padrões aprendidos com seus check-ins','Ciclo menstrual (opcional, em Perfil): fase do dia e comparação da sua concentração entre fases','Lembretes pessoais: revisar tarefas pessoais e do trabalho (editáveis)','Natação nos exercícios e estresse no check-in','Curiosidade científica do dia, em horário aleatório — dá para ligar e desligar em Notificações','Avisos com a estrela e o nome RITMA','“Ajustes” agora se chama Perfil','Atalho “Trocar ou alterar remédio” na tela Hoje','Remover, trocar de medicamento e alterar a dose, com histórico','“Sobre o remédio”: efeitos mais comuns com percentuais da bula, apetite, peso e sono','Verificador “Remédio para dormir × seu remédio”','Registro de remédio para dormir e comparação com a concentração do dia seguinte','Início, pico e duração calculados automaticamente pela bula','Visual claro/escuro automático, seguindo o sistema'];
+SRC.ndcAmf=['Bula de sais de anfetamina — interações (NDC List)','https://ndclist.com/ndc/42806-341/label'];
+SRC.mod2=['Bula Provigil (modafinila) — FDA, 2010','https://www.e-lactancia.org/media/papers/ModafinilProvigil-DS-FDA2010.pdf'];
+const CLS={lisdex:'amf',mph_ir:'mph',mph_la:'mph',oros:'mph',atomox:'atx',modaf:'mod'};
+const CLSN={amf:'anfetamínico (Venvanse)',mph:'metilfenidato (Ritalina, Ritalina LA, Concerta)',atx:'atomoxetina (Atentah)',mod:'modafinila'};
+const MPH_AE={src:'Estudos controlados do Concerta em adultos (415 com remédio × 212 com placebo). A formulação muda os horários, não o tipo de efeito do metilfenidato.',rows:[['Menos apetite',25,7],['Dor de cabeça',22,16],['Boca seca',14,4],['Náusea',13,3],['Insônia',12,6],['Ansiedade',8,2],['Perda de peso',7,3],['Tontura',7,5],['Irritabilidade',6,1],['Taquicardia',5,0],['Suor excessivo',5,1],['Humor deprimido',4,1]],refs:['conl']};
+const MPH_INFO={what:'O metilfenidato bloqueia a recaptação de dopamina e noradrenalina, deixando mais desses mensageiros disponíveis nas regiões ligadas à atenção e ao controle de impulsos.',weight:'Nos estudos com adultos, 25% relataram menos apetite (contra 7% no placebo) e 7% tiveram perda de peso (contra 3%). Se você está comendo pouco, vale registrar as refeições e levar ao seu médico.',sleep:'Insônia apareceu em 12% dos adultos (6% no placebo). Doses mais tarde no dia aumentam esse risco — formulações longas (Concerta, Ritalina LA) ainda estão ativas no fim da tarde.',inter:['Contraindicado com inibidores da MAO (ou até 14 dias depois): risco de crise hipertensiva.','Pode reduzir o efeito de remédios para pressão.','Evitar no dia de cirurgia com anestésicos halogenados.','Com risperidona, monitorar sintomas extrapiramidais quando as doses mudam.'],ae:MPH_AE};
+const INFO={
+ lisdex:{what:'A lisdexanfetamina chega inativa e é convertida no sangue em dextroanfetamina, que libera e bloqueia a recaptação de dopamina e noradrenalina. Por depender dessa conversão, o efeito começa de forma mais gradual e dura o dia inteiro.',
+  how:'A bula orienta tomar pela manhã, com ou sem comida, e evitar doses à tarde por causa do risco de insônia.',
+  weight:'Nos estudos com adultos, 27% relataram menos apetite (contra 2% no placebo). A perda média de peso em 4 semanas foi de cerca de 1,3 kg (30 mg), 1,4 kg (50 mg) e 2,0 kg (70 mg); no placebo houve ganho de ~0,2 kg. Se a fome some, registrar as refeições ajuda você e seu médico a ver o padrão.',
+  sleep:'Insônia apareceu em 27% dos adultos (8% no placebo) — um dos efeitos mais comuns. A dextroanfetamina tem meia-vida longa (cerca de 10–12 h), então parte dela ainda circula à noite; o card “na hora de dormir” da tela Hoje mostra essa estimativa.',
+  inter:['Contraindicado com inibidores da MAO (ou até 14 dias depois).','Remédios serotoninérgicos (alguns antidepressivos, trazodona, triptanos…) aumentam o risco de síndrome serotoninérgica — o médico deve monitorar.','Inibidores da CYP2D6 (ex.: fluoxetina, paroxetina) podem aumentar os níveis da dextroanfetamina.','Alcalinizantes (bicarbonato de sódio) aumentam os níveis; acidificantes (vitamina C/ácido ascórbico) diminuem.','Pode potencializar antidepressivos tricíclicos e somar efeitos cardiovasculares.'],
+  ae:{src:'Estudo de 4 semanas em adultos com TDAH (358 com Venvanse × 62 com placebo).',rows:[['Menos apetite',27,2],['Insônia',27,8],['Boca seca',26,3],['Diarreia',7,0],['Náusea',7,0],['Ansiedade',6,0],['Anorexia (falta total de fome)',5,0],['Sensação de tremedeira',4,0],['Pressão alta',3,0],['Suor excessivo',3,0],['Inquietação',3,0],['Perda de peso',3,0],['Palpitações',2,0]],refs:['vyv']}},
+ mph_ir:{...MPH_INFO,how:'Liberação imediata: costuma ser tomada em 2 ou 3 vezes ao dia, conforme a prescrição. A última dose do dia é a que mais pode interferir no sono.'},
+ mph_la:{...MPH_INFO,how:'Uma cápsula pela manhã libera metade da dose na hora e metade cerca de 4 h depois, imitando duas tomadas de Ritalina.'},
+ oros:{...MPH_INFO,how:'Engolir inteiro, com líquido; não mastigar, partir ou triturar (o sistema osmótico controla a liberação). Pode aparecer a “casca” vazia do comprimido nas fezes — é normal.'},
+ atomox:{what:'A atomoxetina não é estimulante: inibe seletivamente a recaptação de noradrenalina. Não tem pico de efeito no dia — o benefício se constrói ao longo de semanas de uso contínuo.',
+  how:'Pode ser tomada com ou sem alimentos. A cápsula não deve ser aberta (o conteúdo irrita os olhos).',
+  weight:'Nos estudos com adultos, 16% relataram menos apetite (3% no placebo); perda de peso apareceu em 2% (1% no placebo). Náusea foi o efeito mais comum (26%).',
+  sleep:'Insônia em 15% dos adultos (8% no placebo), mas sonolência também aparece (8% × 5%) — algumas pessoas tomam à noite por isso, sempre com orientação médica.',
+  inter:['Contraindicada com inibidores da MAO (ou até 14 dias depois).','Inibidores fortes da CYP2D6 (fluoxetina, paroxetina) aumentam muito os níveis da atomoxetina.','Pode aumentar pressão com vasopressores e potencializar efeitos cardíacos do salbutamol oral.'],
+  ae:{src:'Estudos em adultos de até 25 semanas (1.697 com atomoxetina × 1.560 com placebo).',rows:[['Náusea',26,6],['Boca seca',20,5],['Menos apetite',16,3],['Insônia',15,8],['Cansaço',10,6],['Disfunção erétil (homens)',8,1],['Prisão de ventre',8,3],['Tontura',8,3],['Sonolência',8,5],['Dor abdominal',7,4],['Dificuldade para urinar',6,1],['Irritabilidade',5,3],['Perda de peso',2,1]],refs:['atx','atxbr']}},
+ modaf:{what:'A modafinila promove vigília; seu mecanismo envolve, entre outros, o bloqueio do transportador de dopamina. No Brasil, o uso para TDAH é fora da bula.',
+  how:'Muito importante para mulheres: a modafinila pode reduzir a eficácia de anticoncepcionais hormonais durante o uso e por 1 mês depois de parar — a bula recomenda método alternativo ou adicional.',
+  weight:'Falta de apetite intensa (anorexia) apareceu em 4% (1% no placebo) — menos comum que com estimulantes.',
+  sleep:'Insônia em 5% (1% no placebo). Com meia-vida de ~15 h, tomar tarde aumenta o risco de dormir mal.',
+  inter:['Reduz os níveis de remédios metabolizados pela CYP3A4: triazolam −42% (pico) e −59% (exposição); anticoncepcionais hormonais.','Pode prolongar a eliminação de diazepam, propranolol e fenitoína (CYP2C19).','Em quem metaboliza mal pela CYP2D6, pode elevar tricíclicos.'],
+  ae:{src:'Estudos controlados em adultos (934 com modafinila × 567 com placebo), em narcolepsia, apneia e trabalho em turnos.',rows:[['Dor de cabeça',34,23],['Náusea',11,3],['Nervosismo',7,3],['Ansiedade',5,1],['Insônia',5,1],['Tontura',5,4],['Anorexia (falta de fome)',4,1],['Boca seca',4,2]],refs:['mod2']}}
+};
+const SLEEPMEDS=[
+ {k:'mel',name:'Melatonina',amf:['b','Sem interação farmacológica conhecida. Em estudos com crianças com TDAH usando estimulantes, a melatonina ajudou a adiantar o início do sono.'],mph:['b','Sem interação farmacológica conhecida. Em estudos com crianças com TDAH usando estimulantes, a melatonina ajudou a adiantar o início do sono.'],atx:['d','Sem interação conhecida.'],mod:['d','Sem interação conhecida.'],next:'Em geral não deixa sonolência forte no dia seguinte.'},
+ {k:'z',name:'Zolpidem / zopiclona',amf:['d','Sem interação farmacológica descrita em bula. Efeitos opostos: se sobrar sonolência de manhã, o estimulante pode parecer mais fraco.'],mph:['d','Sem interação farmacológica descrita em bula. Efeitos opostos: se sobrar sonolência de manhã, o estimulante pode parecer mais fraco.'],atx:['d','Sem interação descrita.'],mod:['b','A modafinila acelera a enzima CYP3A4, que também metaboliza o zolpidem: o sonífero pode ficar menos eficaz.'],next:'Pode haver sonolência residual, principalmente com dose tomada tarde ou poucas horas de sono.'},
+ {k:'bz',name:'Benzodiazepínicos (clonazepam, alprazolam, diazepam)',amf:['d','Sem interação farmacológica direta descrita. Sedação e estímulo se opõem — combinar só com orientação.'],mph:['d','Sem interação farmacológica direta descrita. Sedação e estímulo se opõem — combinar só com orientação.'],atx:['d','Sem interação descrita.'],mod:['a','A bula mostra que a modafinila reduz os níveis do triazolam e pode prolongar a eliminação do diazepam.'],next:'Clonazepam e diazepam têm meia-vida longa: podem deixar lentidão no dia seguinte.'},
+ {k:'tz',name:'Trazodona',amf:['a','É serotoninérgica. A bula do Venvanse alerta que remédios serotoninérgicos aumentam o risco de síndrome serotoninérgica — exige acompanhamento, principalmente ao iniciar ou aumentar doses.'],mph:['d','Sem interação específica descrita na bula do metilfenidato.'],atx:['d','Sem interação descrita.'],mod:['d','Sem interação descrita.'],next:'Pode causar sonolência matinal e queda de pressão ao levantar.'},
+ {k:'mz',name:'Mirtazapina',amf:['b','Tem ação serotoninérgica e entra no alerta geral de síndrome serotoninérgica com anfetaminas.'],mph:['d','Sem interação específica descrita.'],atx:['d','Sem interação descrita.'],mod:['d','Sem interação descrita.'],next:'Costuma aumentar o apetite — pode compensar a perda de fome, mas também causar sonolência matinal.'},
+ {k:'qt',name:'Quetiapina e outros antipsicóticos',amf:['a','Antipsicóticos bloqueiam receptores de dopamina e podem reduzir o efeito estimulante das anfetaminas (descrito em bula para haloperidol e clorpromazina). Em dose baixa para dormir, como costuma ser a quetiapina, o efeito é menos estudado.'],mph:['b','Com risperidona, a bula do Concerta pede monitorar sintomas extrapiramidais quando as doses mudam. Para a quetiapina, os dados são limitados.'],atx:['d','Sem interação descrita.'],mod:['d','Sem interação descrita.'],next:'Sonolência residual é comum.'},
+ {k:'tc',name:'Tricíclicos (amitriptilina, nortriptilina)',amf:['a','A bula informa que anfetaminas podem potencializar os tricíclicos e aumentar a dextroanfetamina no cérebro, somando efeitos cardiovasculares.'],mph:['b','Bulas mais antigas do metilfenidato descrevem possível aumento dos níveis de tricíclicos.'],atx:['d','Sem efeito relevante descrito.'],mod:['a','Em quem metaboliza mal pela CYP2D6, a modafinila pode elevar os tricíclicos; a bula diz que a dose do tricíclico pode precisar ser reduzida.'],next:'Boca seca e sonolência matinal são comuns.'},
+ {k:'ah',name:'Anti-histamínicos sedativos (hidroxizina, prometazina, difenidramina, doxilamina)',amf:['a','Bulas de anfetamina informam que ela pode contrabalançar o efeito sedativo dos anti-histamínicos — se ainda houver estimulante circulando à noite, o sonífero pode funcionar menos.'],mph:['d','Sem interação farmacológica descrita.'],atx:['d','Sem interação descrita.'],mod:['d','Sem interação descrita.'],next:'Costumam deixar “ressaca” e lentidão pela manhã.'},
+ {k:'cl',name:'Clonidina',amf:['b','Às vezes é usada junto com estimulantes para sono; os dois agem em pressão e frequência cardíaca em direções opostas. Só com acompanhamento.'],mph:['b','É combinada com metilfenidato sob supervisão; houve relatos de eventos graves com a combinação no passado, sem causa estabelecida. Monitorar pressão e frequência.'],atx:['b','Ambas afetam a pressão; a bula da atomoxetina pede monitorar a pressão com remédios anti-hipertensivos.'],mod:['d','Sem interação descrita.'],next:'Pode deixar tontura ao levantar e sonolência.'}
+];
+function aeBars(ae){const mx=Math.max(...ae.rows.map(r=>r[1]));return`<p class="small muted">${esc(ae.src)}</p><div style="display:grid;gap:2px">${ae.rows.map(([n,a,p])=>`<div class="bar" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em"><span>${esc(n)}</span><span style="display:grid;gap:2px"><i style="width:${a/mx*100}%"></i><i style="width:${Math.max(p/mx*100,.5)}%;background:var(--line2)"></i></span><s><b>${a}%</b> <span class="muted">× ${p}%</span></s></div>`).join('')}</div><div class="legend"><span><i class="sw" style="background:var(--acc)"></i>com o remédio</span><span><i class="sw" style="background:var(--line2)"></i>placebo</span></div>`}
+function infoHtml(m){const r=refOf(m),I2=INFO[m.ref];
+ if(!I2)return`<p>O RITMA ainda não tem a bula deste remédio. Consulte o <a href="${SRC.anvisa[1]}">bulário eletrônico da ANVISA</a> e converse com seu médico ou farmacêutico.</p>`;
+ return`<p class="small muted">${esc(r.active)} · ${esc(r.cls)}</p><h3>O que é</h3><p>${esc(I2.what)}</p><h3>Como tomar</h3><p>${esc(I2.how)}</p>
+ <h3>Efeitos mais comuns em adultos</h3>${aeBars(I2.ae)}<p class="small">A diferença entre remédio e placebo é o que se atribui ao remédio. A maioria das pessoas não tem a maior parte desses efeitos.</p>
+ <h3>Apetite e peso</h3><p>${esc(I2.weight)}</p><h3>Sono</h3><p>${esc(I2.sleep)}</p>
+ <h3>Interações importantes</h3><ul>${I2.inter.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <p class="note">Procure atendimento imediato se tiver dor no peito, falta de ar, desmaio ou palpitação forte. Insônia, falta de fome ou perda de peso persistentes devem ser levadas ao seu médico — só ele pode ajustar dose, horário ou formulação.</p>
+ <p class="small">Fontes: ${[...new Set(I2.ae.refs.concat(r.refs))].map(k=>`<a href="${SRC[k][1]}">${esc(SRC[k][0])}</a>`).join(' · ')} · Atualizado em 05/12/2026</p>`}
+function sleepHtml(){const cls=[...new Set(meds().map(m=>CLS[m.ref]).filter(Boolean))];const show=cls.length?cls:['amf','mph','atx','mod'];
+ return`<div class="card" style="margin-bottom:16px"><h3>Remédio para dormir × <em>seu remédio</em></h3><p>Toque em um remédio para dormir para ver o que se sabe sobre a combinação com ${cls.length?'o que você usa':'cada tipo de remédio para TDAH'}. Nunca comece, pare ou combine remédios por conta própria — leve essas informações ao seu médico.</p>
+ <p class="small muted">Regra geral: um sonífero não muda a absorção do estimulante, mas sonolência residual de manhã pode fazer o efeito parecer mais fraco; e dormir melhor costuma melhorar a atenção no dia seguinte. Registre o que tomar (“Remédio p/ dormir” em Registrar) para o RITMA comparar com a sua concentração do dia seguinte.</p>
+ ${SLEEPMEDS.map(s=>`<details style="border-top:1px solid var(--line);padding:4px 0"><summary>${esc(s.name)}</summary><table class="stack"><tbody>${show.map(c=>`<tr><td><b>${esc(CLSN[c])}</b></td><td data-l="Evidência"><span class="pill ${EV[s[c][0]][1]}">${EV[s[c][0]][0]}</span></td><td data-l="O que se sabe">${esc(s[c][1])}</td></tr>`).join('')}<tr><td><b>Dia seguinte</b></td><td></td><td data-l="Dia seguinte">${esc(s.next)}</td></tr></tbody></table></details>`).join('')}
+ <p class="small" style="margin-top:10px">Fontes: ${['vyv','conl','ndcAmf','atx','mod2'].map(k=>`<a href="${SRC[k][1]}">${esc(SRC[k][0])}</a>`).join(' · ')}</p></div>`}
+
+/* ---------- inteligência: ciclo, avisos, aprendizado ---------- */
+SRC.cyc1=['Justice & de Wit (1999) — d-anfetamina nas fases folicular e lútea','https://link.springer.com/doi/10.1007/s002130051033'];
+SRC.cyc2=['Terner & de Wit (2006) — fase do ciclo e resposta a estimulantes (revisão)','https://pubmed.ncbi.nlm.nih.gov/16413143/'];
+SRC.cyc3=['de Jong et al. (2023) — ajuste pré-menstrual de psicoestimulante (série de casos)','https://pubmed.ncbi.nlm.nih.gov/38152361/'];
+const periods=()=>all('period').map(p=>p.date).sort();
+function cycLen(){const ps=periods(),d=[];for(let i=1;i<ps.length;i++){const x=Math.round((at(ps[i],'12:00')-at(ps[i-1],'12:00'))/864e5);if(x>=21&&x<=40)d.push(x)}return d.length?Math.round(avg(d)):(+prof()?.cycleLen||28)}
+const PH={menstrual:['Menstruação','Estrogênio e progesterona estão baixos. Cansaço e cólicas podem pesar na concentração — não é falta de esforço.','c'],folicular:['Fase folicular','O estrogênio sobe. Em estudos com d-anfetamina, mulheres relataram efeitos mais fortes nesta fase do que na fase lútea.','b'],ovulatoria:['Perto da ovulação','Pico de estrogênio. Os dados sobre o efeito do remédio nesta janela específica são escassos.','d'],lutea:['Fase lútea','A progesterona sobe. Nos mesmos estudos, os efeitos subjetivos da anfetamina foram menores nesta fase — é possível se sentir mais dispersa mesmo com o remédio.','b'],tardia:['Semana pré-menstrual','Algumas mulheres com TDAH relatam piora de desatenção, irritabilidade e humor, e a sensação de que o remédio “funciona menos”. Uma série de casos com 9 mulheres testou aumento de dose só nessa semana, com bom resultado, mas é evidência preliminar. Não mude a dose por conta própria: se seus registros mostrarem esse padrão, leve ao seu médico.','b']};
+function cycleInfo(day){const p=prof();if(!p?.cycleOn)return null;const ps=periods().filter(d=>d<=day);if(!ps.length)return{none:true};const last=ps[ps.length-1],L=cycLen(),d=Math.round((at(day,'12:00')-at(last,'12:00'))/864e5)+1,ov=L-14;
+ const k=d<=5?'menstrual':d<ov-1?'folicular':d<=ov+1?'ovulatoria':d>L-7?'tardia':'lutea';return{k,d,L,late:d>L+7,next:dk(at(last,'12:00')+L*864e5)}}
+function lateInfo(medId,t){const m=S.d[medId],r=refOf(m),p=prof();if(!m||!r?.ph||r.cont||!p?.bed)return null;const day=dk(t);let bt=at(day,p.bed);if(bt<at(day,'12:00'))bt+=24*H;
+ const hr=new Date(t).getHours()+new Date(t).getMinutes()/60,endS=t+r.ph.end[0]*H,amf=CLS[m.ref]==='amf';
+ if(!(amf&&hr>=12)&&!(endS>bt-.5*H))return null;
+ return{pct:Math.round(lvl({medId,mg:m.dose,t,food:'não sei'},bt)*100),end:rng(t,r.ph.end),bed:p.bed,why:amf?'A bula do Venvanse orienta evitar doses à tarde pelo risco de insônia.':'Pela curva de referência, o efeito ainda estaria ativo perto da hora em que você costuma dormir.'}}
+const dis=id=>{try{return localStorage.getItem('ritma_dis_'+dk(Date.now())+id)==='1'}catch{return false}};
+function alerts(){const now=Date.now(),out=[],today=dk(now),m0=meds()[0],I2=m0&&INFO[m0.ref],ck3=all('check').filter(c=>c.t>now-3*24*H);
+ // dose tardia
+ const dToday=all('dose').filter(d=>dk(d.t)===today&&S.d[d.medId]);const dl=dToday[dToday.length-1];
+ if(dl){const L2=lateInfo(dl.medId,dl.t);if(L2)out.push({id:'late'+dl.id,t:'Dose tardia: atenção ao sono',b:`Você registrou ${esc(S.d[dl.medId].name)} às ${hm(dl.t)}. ${esc(L2.why)} Estimativa: ~${L2.pct}% do pico ainda no corpo às ${esc(L2.bed)}; fim provável do efeito entre ${L2.end}.`,tips:['Evite cafeína pelo resto do dia.','Deixe o quarto escuro e as telas longe na hora de dormir.','Se atrasar a dose com frequência, pergunte ao seu médico o que fazer nesses dias.']})}
+ else if(m0&&!paused(m0,today)){const L2=lateInfo(m0.id,now);if(L2)out.push({id:'lateNow'+m0.id,t:'Ainda dá tempo de tomar hoje?',b:`Você ainda não registrou ${esc(m0.name)} hoje. Se tomar agora (${hm(now)}): ~${L2.pct}% do pico ainda no corpo às ${esc(L2.bed)}; fim provável do efeito entre ${L2.end}. ${esc(L2.why)}`,tips:['O que fazer quando a dose atrasa é uma decisão para combinar com seu médico.'],act:`<button class="btn sm" data-form="dose">Quero tomar mesmo assim</button>`})}
+ // sono
+ const sl=all('sleep').filter(s=>s.wakeT>now-3.5*24*H),slH=avg(sl.map(s=>(s.wakeT-s.bedT)/H));
+ const sBad=ck3.some(c=>c.sreg==='Desregulado')||(sl.length>=2&&slH<6.5)||sl.slice(-2).some(s=>s.qual&&s.qual<=2)||ck3.some(c=>(c.adverse||[]).includes('Insônia'));
+ if(sBad)out.push({id:'sleep',t:'Seu sono está desregulado',b:`Dormir pouco ou em horários irregulares piora atenção e memória por si só — e o remédio pode parecer mais fraco no dia seguinte. Ao mesmo tempo, insônia é um efeito comum do próprio remédio${I2?' ('+esc(I2.sleep.split('.')[0].toLowerCase())+')':''}. Os dois se alimentam.${sl.length>=2?` Média registrada nas últimas noites: ${fmtH(slH)}.`:''}`,tips:['Tente horários fixos para dormir e acordar, inclusive no fim de semana.','Respeite um horário de corte para cafeína (veja em Hábitos).','Tome a dose no horário prescrito, sem atrasar.','Luz baixa e menos tela na última hora antes de dormir.','Se persistir por mais de 1–2 semanas, leve seus registros ao médico.']});
+ // alimentação
+ const ml=all('meal').filter(x=>x.t>now-2*24*H);const fBad=ck3.some(c=>['Desregulada','Pulando refeições'].includes(c.freg))||ml.filter(x=>x.size==='Pulei').length>=2||(ml.length>=2&&avg(ml.filter(x=>x.appetite).map(x=>x.appetite))<=2)||ck3.some(c=>(c.adverse||[]).includes('Pouco apetite'));
+ if(fBad)out.push({id:'food',t:'Sua alimentação está desregulada',b:`Perda de apetite é um dos efeitos mais comuns do remédio${I2?' — '+esc(I2.weight.split('.')[0].toLowerCase())+'.':'.'} Comer pouco pode trazer cansaço, dor de cabeça, irritabilidade e piorar a concentração no fim do dia — e, com o tempo, perda de peso.`,tips:['Faça um café da manhã reforçado antes de o efeito começar.','Aproveite a fome que volta à noite, quando o efeito diminui, para uma refeição completa.','Deixe lanches práticos e calóricos à mão (iogurte, castanhas, frutas, sanduíche).','Beba água ao longo do dia — boca seca também é comum.','Se estiver perdendo peso, conte ao seu médico.']});
+ // ciclo
+ const cy=cycleInfo(today);if(cy&&!cy.none&&(cy.k==='lutea'||cy.k==='tardia'||cy.k==='menstrual'))out.push({id:'cyc'+cy.k,t:`${PH[cy.k][0]} (dia ${cy.d} do ciclo)`,b:esc(PH[cy.k][1]),tips:['Deixe as tarefas mais exigentes para a hora de maior efeito do remédio.','Priorize sono e refeições regulares nesses dias.','Continue os check-ins: o RITMA compara sua concentração entre as fases.'],src:['cyc1','cyc3']});
+ if(S.pushState==='off'||(S.pushState==='needs-home'&&isIOS))out.unshift({id:'pushprompt',t:'Receba os avisos mesmo com o app fechado',b:S.pushState==='off'?'Ative as notificações deste aparelho para receber doses, fases do efeito, curiosidades e lembretes na tela de bloqueio.':'No iPhone, as notificações funcionam quando o RITMA é aberto pelo ícone da Tela de Início: Safari → Compartilhar → Adicionar à Tela de Início.',tips:['Você escolhe o que receber em Notificações.'],act:S.pushState==='off'?'<button class="btn sm pri" data-pushon>Ativar notificações</button>':''});
+ return out.filter(a=>!dis(a.id))}
+function learned(){const checks=all('check').filter(c=>c.s?.conc),doses=all('dose'),out=[];
+ const bk=[[0,2],[2,4],[4,6],[6,8],[8,10],[10,16]].map(([a,b])=>{const v=checks.map(c=>{const d=doses.filter(x=>x.t<=c.t&&c.t-x.t<16*H).pop();return d?[(c.t-d.t)/H,+c.s.conc]:null}).filter(x=>x&&x[0]>=a&&x[0]<b).map(x=>x[1]);return[a,b,avg(v),v.length]}).filter(x=>x[3]>=3);
+ if(bk.length>=2){const best=bk.reduce((a,b)=>b[2]>a[2]?b:a);out.push(`Sua concentração costuma ser maior entre <b>${best[0]} e ${best[1]} h depois da dose</b> (média ${r1(best[2])}/5 em ${best[3]} check-ins).`)}
+ meds().forEach(m=>{const p=personal(m.id),r=refOf(m);if(p.du.n>=3&&r?.ph&&!r.cont){const d=p.du.v,e=r.ph.end,cmp=d<e[0]?'menos que':d>e[1]?'mais que':'dentro d';out.push(`Você sente o ${esc(m.name)} por cerca de <b>${fmtH(d)}</b> — ${cmp}a faixa da bula (${fmtH(e[0])}–${fmtH(e[1])}).`)}});
+ const days=[...new Set(checks.map(c=>dk(c.t)))],cd=d=>avg(checks.filter(c=>dk(c.t)===d).map(c=>+c.s.conc));
+ const xs=[],ys=[];days.forEach(d=>{const s=all('sleep').find(x=>dk(x.wakeT)===d);if(s){xs.push((s.wakeT-s.bedT)/H);ys.push(cd(d))}});const r=pear(xs,ys);
+ if(r!=null&&Math.abs(r)>=.35)out.push(`Nos seus registros, ${r>0?'noites mais longas vieram antes de dias com <b>mais</b> concentração':'dormir mais não acompanhou mais concentração'} (r = ${r1(r)}, ${xs.length} dias).`);
+ const cyc=prof()?.cycleOn?days.map(d=>[cycleInfo(d),cd(d)]).filter(x=>x[0]&&!x[0].none):[];
+ if(cyc.length){const lu=cyc.filter(x=>['lutea','tardia'].includes(x[0].k)).map(x=>x[1]),fo=cyc.filter(x=>['folicular','ovulatoria'].includes(x[0].k)).map(x=>x[1]);if(lu.length>=3&&fo.length>=3&&Math.abs(avg(lu)-avg(fo))>=.4)out.push(`Sua concentração média foi <b>${r1(avg(fo))}</b> na fase folicular e <b>${r1(avg(lu))}</b> na fase lútea. Um bom dado para levar ao seu médico.`)}
+ const adv={};all('check').filter(c=>c.t>Date.now()-7*24*H).forEach(c=>(c.adverse||[]).forEach(a=>adv[a]=(adv[a]||0)+1));const top=Object.entries(adv).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]>=3)out.push(`Você marcou <b>${esc(top[0].toLowerCase())}</b> em ${top[1]} check-ins nos últimos 7 dias.`);
+ return out.slice(0,4)}
+function remSuggest(){const p=prof()||{},N=NS(),have=new Set((N.reminders||[]).map(r=>r.txt)),m0=meds()[0],A=alerts().map(a=>a.id),out=[];
+ const sub=(tm,min)=>{const t=at('2000-01-01',tm)-min*6e4;return hm(t)},add=(txt,time,days,why)=>{if(!have.has(txt))out.push({txt,time,days,why})};
+ const food=A.includes('food')||all('check').slice(-5).some(c=>(c.adverse||[]).includes('Pouco apetite')),sleep=A.includes('sleep');
+ if(m0&&m0.times?.[0])add('Café da manhã antes de o remédio fazer efeito',sub(m0.times[0],20),'Todos os dias','Comer antes do efeito começar ajuda quando o remédio tira a fome.');
+ if(food){add('Almoce mesmo sem fome',' 12:30'.trim(),'Todos os dias','Você registrou pouco apetite ou refeições puladas.');add('Lanche da tarde','16:00','Todos os dias','Pequenos lanches ajudam quando a fome some.');add('Jantar completo: a fome costuma voltar agora','19:30','Todos os dias','Quando o efeito diminui, o apetite tende a voltar.')}
+ add('Beba um copo de água','10:30','Todos os dias','Boca seca é um efeito comum dos estimulantes.');
+ if(p.cafCutoff)add('Última chance de cafeína hoje',sub(p.cafCutoff,30),'Todos os dias','Respeitar o horário de corte protege o seu sono.');
+ if(p.bed){add('Hora de desacelerar: telas longe e luz baixa',sub(p.bed,60),'Todos os dias',sleep?'Seu sono está desregulado — uma rotina de desaceleração ajuda.':'Uma rotina antes de dormir ajuda a pegar no sono.');add('Revise a agenda de amanhã',sub(p.bed,120),'Dias úteis','Planejar à noite reduz a sobrecarga da manhã.')}
+ add('Pausa: levante e alongue 5 minutos','15:30','Dias úteis','Pausas curtas ajudam a manter a atenção à tarde.');
+ const exm=all('ex').filter(x=>x.t>Date.now()-7*24*H).reduce((a,x)=>a+(+x.min||0),0);if(exm<90)add('Mexa o corpo: 20 minutos de caminhada','18:30','Todos os dias','Você registrou pouca atividade nesta semana; exercício favorece atenção e sono.');
+ return out.slice(0,6)}
+async function importHealth(file){
+ const days=new Set();const scan=txt=>{const re=/HKCategoryTypeIdentifierMenstrualFlow[^>]*?>?/g;let m;while((m=re.exec(txt))){const tag=txt.slice(Math.max(0,m.index-400),m.index+600);if(/MenstrualFlowNone/.test(tag))continue;const d=/startDate="(\d{4}-\d{2}-\d{2})/.exec(tag);if(d)days.add(d[1])}};
+ const name=file.name.toLowerCase();
+ if(name.endsWith('.zip')){await loadJSZip();const z=await JSZip.loadAsync(file);const f=Object.values(z.files).find(x=>/export\.xml$/.test(x.name)&&!/cda/.test(x.name));if(!f)throw new Error('Não achei o export.xml dentro do .zip.');
+  await new Promise((res,rej)=>{let tail='';f.internalStream('string').on('data',c=>{const t=tail+c;scan(t);tail=t.slice(-1200)}).on('end',res).on('error',rej).resume()})}
+ else if(name.endsWith('.xml')){const rd=file.stream().getReader(),dec=new TextDecoder();let tail='';for(;;){const {done,value}=await rd.read();if(done)break;const t=tail+dec.decode(value,{stream:true});scan(t);tail=t.slice(-1200)}}
+ else{const t=await file.text();(t.match(/\d{4}-\d{2}-\d{2}/g)||[]).forEach(d=>days.add(d))}
+ const ds=[...days].sort(),starts=[];ds.forEach((d,i)=>{if(!i||(at(d,'12:00')-at(ds[i-1],'12:00'))/864e5>2)starts.push(d)});
+ let n=0;for(const st of starts){if(!all('period').some(p=>Math.abs(at(p.date,'12:00')-at(st,'12:00'))<10*864e5)){await save({id:nid('period'),type:'period',date:st,src:'import'});n++}}
+ return{days:ds.length,starts:starts.length,added:n}}
+function loadJSZip(){return window.JSZip?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('Não consegui carregar o leitor de .zip.'));document.head.appendChild(sc)})}
+function importSheet(){const f=openSheet('Importar do Clue (via app Saúde)',`<ol style="margin:0;padding-left:20px;display:grid;gap:6px"><li>No Clue: Configurações → <b>Apple Health</b> → permita que o Clue compartilhe seu ciclo com o Saúde. (A integração envia o que você registrar daqui para frente.)</li><li>No app <b>Saúde</b> do iPhone: toque na sua foto → <b>Exportar Todos os Dados de Saúde</b>.</li><li>Salve o arquivo <b>exportar.zip</b> em Arquivos e escolha-o abaixo. Também aceito o <b>export.xml</b> já descompactado ou uma planilha .csv com as datas.</li></ol>
+ <label class="f">Arquivo<input type="file" name="file" accept=".zip,.xml,.csv,.json,.txt" required></label><p class="small muted">O arquivo é lido aqui no seu aparelho; só as datas de início da menstruação são salvas no RITMA. Exportações grandes podem levar alguns segundos.</p><p id="impst" class="small" aria-live="polite"></p>`,async(v,form)=>{const fl=form.querySelector('[name=file]').files[0];if(!fl)return false;const st=form.querySelector('#impst');st.textContent='Lendo o arquivo…';
+  try{const r=await importHealth(fl);if(!r.days){st.textContent='Não encontrei registros de menstruação nesse arquivo.';return false}toast(`Importado: ${r.starts} ciclo${r.starts>1?'s':''} encontrados, ${r.added} novo${r.added===1?'':'s'} adicionado${r.added===1?'':'s'}.`)}catch(e){st.textContent='Não consegui ler: '+(e.message||'erro');return false}},{submit:'Importar'})}
+function learnedCard(){const L=learned(),n=all('check').length;return`<div class="card"><h3>${STAR}O RITMA <em>percebeu</em></h3>${L.length?`<ul style="margin:0;padding-left:18px;display:grid;gap:8px">${L.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small muted" style="margin:10px 0 0">Observações dos seus registros, não conclusões médicas.</p>`:`<p>Ainda aprendendo com você: ${n} check-in${n===1?'':'s'} até agora. Com alguns dias de check-ins, doses e sono registrados, seus padrões aparecem aqui.</p>`}</div>`}
+function alertsHtml(){const A=alerts();if(!A.length)return'';return`<section class="band" style="padding-bottom:0"><div class="wrap grid g2">${A.map(a=>`<div class="card" style="border-width:2px;background:var(--panel)"><div class="row" style="justify-content:space-between;align-items:start;flex-wrap:nowrap"><h3 style="margin:0">${STAR}${esc(a.t)}</h3><button class="btn sm ghost" data-dismiss="${esc(a.id)}" aria-label="Dispensar por hoje">×</button></div><p>${a.b}</p><p class="small" style="font-weight:700;margin:0 0 4px">O que pode ajudar</p><ul class="small" style="margin:0;padding-left:18px">${a.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${a.act?`<div class="row" style="margin-top:10px">${a.act}</div>`:''}${a.src?`<p class="small muted" style="margin:8px 0 0">Fontes: ${a.src.map(k=>`<a href="${SRC[k][1]}">${esc(SRC[k][0])}</a>`).join(' · ')}</p>`:''}</div>`).join('')}</div></section>`}
+function cycleCard(){const p=prof();if(!p?.cycleOn)return'';const c=cycleInfo(dk(Date.now()));
+ return`<div class="card"><h3>Ciclo <em>menstrual</em></h3>${!c||c.none?'<p>Registre o primeiro dia da sua última menstruação para o RITMA acompanhar as fases.</p>':`<p><b>${PH[c.k][0]}</b> · dia ${c.d} de ~${c.L}${c.late?' · menstruação possivelmente atrasada':''}. Próxima prevista: ${c.next.split('-').reverse().join('/')}.</p><p class="small">${esc(PH[c.k][1])} <span class="pill ${EV[PH[c.k][2]][1]}">${EV[PH[c.k][2]][0]}</span></p>${p.hormonal?'<p class="small muted">Com anticoncepcional hormonal, as variações naturais de hormônios ficam diferentes — trate essas fases como referência fraca.</p>':''}`}
+ <div class="row"><button class="btn sm pri" data-period="today">Menstruei hoje</button><button class="btn sm" data-period="pick">Outra data</button></div></div>`}
+
+/* ---------- tela: medicamentos ---------- */
+function vMeds(){const ms=all('med');
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}Seus <em>medicamentos</em></h1><p>Cada um com sua curva de referência, horários e histórico. O RITMA não sugere nem calcula doses.</p></div>
+ <div class="row" style="margin-bottom:18px"><button class="btn pri" data-form="med">${I.plus} Novo medicamento</button><button class="btn" data-form="pause">Registrar pausa orientada</button></div>
+ <div class="grid g2">${ms.map(m=>{const r=refOf(m),ds=all('dose').filter(d=>d.medId===m.id),p=personal(m.id),adv={};
+  all('check').forEach(c=>{const d=all('dose').filter(x=>x.t<=c.t&&c.t-x.t<16*H).pop();if(d?.medId===m.id)(c.adverse||[]).forEach(a=>adv[a]=(adv[a]||0)+1)});
+  const ps=all('pause').filter(x=>x.medId===m.id);
+  return`<div class="card" style="${m.archived?'opacity:.6':''}"><div class="row" style="justify-content:space-between"><h3><i class="sw" style="background:${m.color};width:14px;height:14px"></i>${esc(m.name)} <em>${esc(m.dose)} mg</em></h3>${m.archived?'<span class="pill">arquivado</span>':''}</div>
+  <table><tbody><tr><td>Princípio ativo</td><td>${esc(m.active)}</td></tr><tr><td>Categoria</td><td>${esc(m.cls)}</td></tr><tr><td>Formulação</td><td>${esc(m.form)}</td></tr><tr><td>Horários</td><td>${esc((m.times||[]).join(', ')||'—')} · ${esc(m.freq)}</td></tr><tr><td>Curva de referência</td><td>${refSummary(r)}</td></tr><tr><td>Histórico</td><td>${ds.length} doses${p.iv.n?' · intensidade média '+r1(p.iv.v)+'/5':''}</td></tr>
+  <tr><td>Efeitos registrados</td><td>${Object.keys(adv).length?Object.entries(adv).sort((a,b)=>b[1]-a[1]).map(([a,n])=>esc(a)+' ('+n+')').join(', '):'—'}</td></tr>${m.doctorNotes?`<tr><td>Orientação médica</td><td>${esc(m.doctorNotes)}</td></tr>`:''}${m.hist?.length?`<tr><td>Mudanças</td><td>${m.hist.map(h=>`${esc(h.date.split('-').reverse().join('/'))}: ${esc(h.txt)}${h.note?' — '+esc(h.note):''}`).join('<br>')}</td></tr>`:''}${ps.length?`<tr><td>Pausas</td><td>${ps.map(x=>`${x.from.split('-').reverse().join('/')}–${x.to.split('-').reverse().join('/')} <button class="btn sm ghost danger" data-del="${x.id}">apagar</button>`).join('<br>')}</td></tr>`:''}</tbody></table>
+  <div class="row" style="margin-top:12px"><button class="btn sm pri" data-info="${m.id}">Sobre o remédio</button><button class="btn sm" data-edit="${m.id}">Editar</button>${m.archived?`<button class="btn sm" data-arch="${m.id}">Reativar</button>`:`<button class="btn sm" data-dosechg="${m.id}">Alterar dose</button><button class="btn sm" data-switch="${m.id}">Trocar de remédio</button>`}<button class="btn sm ghost danger" data-rmmed="${m.id}">Remover</button></div></div>`}).join('')||'<p class="empty">Nenhum medicamento cadastrado.</p>'}</div></div></div>`}
+
+function pushCard(){const st=S.pushState;
+ const body={on:'<p><span class="pill ev-a">ativas neste aparelho</span> Os avisos chegam mesmo com o RITMA fechado.</p><div class="row"><button class="btn sm pri" data-pushtest>Enviar notificação de teste</button><button class="btn sm ghost" data-pushoff>Desativar neste aparelho</button></div>',
+  off:'<p>Receba os avisos na tela de bloqueio e na central de notificações, mesmo com o app fechado.</p><button class="btn sm pri" data-pushon>Ativar notificações neste aparelho</button>',
+  'needs-home':'<p><b>No iPhone, falta um passo:</b> abra o RITMA no Safari → toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>. Depois abra o RITMA <b>pelo ícone</b> e volte aqui para ativar.</p>',
+  denied:'<p>As notificações estão bloqueadas. No iPhone: <b>Ajustes → Notificações → RITMA</b> → Permitir. No computador: clique no cadeado da barra de endereço → Notificações → Permitir.</p>',
+  unsupported:'<p>Este navegador não suporta notificações push. Use o Chrome/Edge no computador ou o RITMA instalado na Tela de Início do iPhone (iOS 16.4 ou mais novo).</p>',
+  checking:'<p class="muted">Verificando…</p>'}[st]||'';
+ return`<div style="border:1.5px solid var(--ink);padding:12px;margin:8px 0;background:var(--pink2)"><h3 style="font-size:20px;margin-bottom:6px">${STAR}Notificações no <em>aparelho</em></h3>${body}</div>`}
+/* ---------- tela: notificações ---------- */
+function vNotif(){const today=dk(Date.now()),now=Date.now(),E=evs(today),N=NS();
+ const tg=(k,l)=>`<label class="toggle"><span>${l}</span><input type="checkbox" data-n="${k}" ${N[k]?'checked':''}></label>`;
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}Central de <em>notificações</em></h1><p>Avisos discretos e sempre como estimativa. Escolha o que quer receber.</p></div>
+ <div class="grid g2"><div class="card"><h3>Hoje</h3>${E.length?`<table><tbody>${E.map(e=>`<tr style="${e.t<now?'opacity:.5':''}"><td class="n"><b>${hm(e.t)}</b></td><td>${esc(e.txt)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Nenhum aviso hoje.</p>'}</div>
+ <div class="card"><h3>O que avisar</h3>${tg('dose','Horário habitual de cada dose')}${tg('confirm','Confirmação ao registrar dose')}${tg('onset','Início estimado do efeito')}${tg('peak','Período provável de maior efeito')}${tg('decline','Início provável do declínio')}${tg('report','Relatórios do efeito ao longo do dia (alternados com as curiosidades)')}${tg('end','Finalização estimada')}${tg('checkin','Lembretes de check-in')}${tg('caffeine','Alertas de cafeína')}${tg('summary','Resumo do dia')}</div><div class="card"><h3>Lembretes <em>pessoais</em></h3><p class="small muted">Avisos seus, independentes do remédio.</p>${(N.reminders||[]).map(r=>`<div class="toggle"><span><b>${esc(r.time)}</b> · ${esc(r.txt)} <span class="small muted">(${esc(r.days.toLowerCase())})</span></span><span class="row" style="flex-wrap:nowrap;gap:4px"><button class="btn sm ghost" data-remedit="${esc(r.id)}">Editar</button><input type="checkbox" data-remon="${esc(r.id)}" ${r.on?'checked':''} aria-label="Ativar"></span></div>`).join('')}${(()=>{const sg=remSuggest();return sg.length?`<p class="small" style="font-weight:700;margin:14px 0 4px">Sugestões para você</p>${sg.map((x,i)=>`<div class="toggle"><span><b>${esc(x.time)}</b> · ${esc(x.txt)}<br><span class="small muted">${esc(x.why)}</span></span><button class="btn sm" data-remsug="${i}">+ Adicionar</button></div>`).join('')}`:''})()}<div class="row" style="margin-top:10px"><button class="btn sm pri" data-remedit="new">+ Novo lembrete</button><button class="btn sm" data-ics="rem">Exportar lembretes (.ics)</button></div></div><div class="card"><h3>Curiosidade <em>do dia</em></h3><p class="small muted">Uma curiosidade científica diferente por dia, em horário sorteado entre o seu acordar e o seu dormir. O RITMA encaixa as curiosidades nos intervalos entre os relatórios do efeito e os lembretes, para os avisos irem se alternando. Desligar aqui não muda os avisos do remédio.</p>${tg('facts','Receber curiosidades')}<fieldset style="margin-top:10px"><legend>Quantas por dia</legend>${chips('fpd',['1','2','3'],'radio',String(N.factsPerDay||1))}</fieldset><div class="row" style="margin-top:10px"><button class="btn sm" data-ics="facts">Curiosidades dos próximos 14 dias (.ics)</button></div>
+  <div class="two" style="margin-top:12px"><label class="f">Horários de check-in<input id="ckt" value="${esc((N.checkinTimes||[]).join(', '))}"></label><label class="f">Resumo do dia às<input id="smt" type="time" value="${esc(N.summaryTime)}"></label></div><button class="btn sm" data-ntimes style="margin-top:10px">Salvar horários</button></div>
+ <div class="card"><h3>Onde os avisos aparecem</h3>
+  <p><b>Com o RITMA aberto</b> (navegador ou app): aparecem aqui dentro, no canto da tela.</p>
+  ${pushCard()} <span id="instN"></span>
+  <p class="small muted">Alternativa: exportar para o Calendário (cada evento vem com alerta).</p>
+  <div class="row"><button class="btn pri sm" data-ics="daily">Lembretes diários de dose (.ics)</button><button class="btn sm" data-ics="today">Fases da dose de hoje (.ics)</button></div><p class="small muted">Abra o arquivo no iPhone e toque em “Adicionar ao Calendário”. Se mudar horários, exporte de novo.</p></div></div></div></div>`}
+
+/* ---------- tela: ajustes e mais ---------- */
+function vAjustes(){const p=prof()||{};
+ return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}Seu <em>perfil</em></h1><p>Seus dados, privacidade e instalação.</p></div><div class="grid g2">
+ <div class="card"><h3>Perfil</h3><table><tbody><tr><td>Idade</td><td>${esc(p.age??'—')}</td></tr><tr><td>Peso / altura</td><td>${esc(p.weight??'—')} kg · ${esc(p.height??'—')} cm</td></tr><tr><td>Rotina</td><td>acorda ${esc(p.wake)} · dorme ${esc(p.bed)}</td></tr><tr><td>Cafeína</td><td>${esc(p.cafHabit||'—')}${p.cafLimit?` · limite pessoal ${p.cafLimit} mg`:''} · corte ${esc(p.cafCutoff||'—')}</td></tr><tr><td>Exercício / álcool</td><td>${esc(p.exFreq||'—')} · ${esc(p.alcohol||'—')}</td></tr>${p.consentHealth?`<tr><td>Outros medicamentos</td><td>${esc(p.otherMeds||'—')}</td></tr><tr><td>Saúde</td><td>${esc(p.conditions||'—')}</td></tr>`:''}</tbody></table><button class="btn sm" data-profile style="margin-top:10px">Editar perfil</button></div>
+ <div class="card"><h3>Ciclo <em>menstrual</em></h3><p class="small muted">Opcional. Ajuda o RITMA a comparar sua concentração e o efeito do remédio entre as fases do ciclo. Fica na sua área privada.</p><label class="toggle"><span>Acompanhar meu ciclo</span><input type="checkbox" data-pf="cycleOn" ${p.cycleOn?'checked':''}></label>${p.cycleOn?`<label class="toggle"><span>Uso anticoncepcional hormonal</span><input type="checkbox" data-pf="hormonal" ${p.hormonal?'checked':''}></label><p class="small">Duração média do ciclo: <b>${cycLen()} dias</b> ${periods().length>1?'(calculada pelos seus registros)':'(padrão; muda conforme você registra)'}</p><p class="small">Últimos inícios: ${periods().slice(-4).reverse().map(d=>`${d.split('-').reverse().join('/')} <button class="btn sm ghost danger" data-delperiod="${d}">×</button>`).join(' ')||'—'}</p><div class="row"><button class="btn sm pri" data-period="today">Menstruei hoje</button><button class="btn sm" data-period="pick">Outra data</button><button class="btn sm" data-import>Importar do Clue / app Saúde</button></div>`:''}</div>
+ <div class="card"><h3>Instalar</h3><p><b>Computador</b>: no Chrome ou Edge, clique no ícone de instalar na barra de endereço (ou menu ⋮ → “Instalar RITMA”)${S.canInstall?' — ou use o botão abaixo':''}.</p><p><b>iPhone</b>: abra no Safari → Compartilhar → “Adicionar à Tela de Início”.</p><span id="instA"></span></div>
+ <div class="card"><h3>Sua <em>conta</em></h3><p>Conectada como <b>${esc(S.email||'')}</b>. Em qualquer aparelho novo, o RITMA pede seu e-mail e senha.</p><div class="row"><button class="btn sm" data-logout>Sair deste aparelho</button><button class="btn sm" data-logout="all">Sair de todos os aparelhos</button><button class="btn sm" data-pwchange>Trocar senha</button></div><p class="small muted" style="margin-top:10px">Veio da versão do Claude? Exporte lá em Perfil → “Exportar tudo (JSON)” e importe aqui:</p><button class="btn sm" data-restore>Importar backup (JSON)</button></div>
+ <div class="card"><h3>Privacidade e dados</h3><p class="small">Seus registros ficam num banco de dados Supabase protegido por regras de acesso por usuário: cada conta só lê e escreve os próprios dados. Tudo trafega por HTTPS. Nada é usado para publicidade nem compartilhado. ${esc(S.msg)}</p>
+  <p class="small muted">Você controla tudo, conforme a LGPD: pode exportar e apagar seus dados a qualquer momento.</p>
+  <div class="row"><button class="btn sm" data-export="json">Exportar tudo (JSON)</button><button class="btn sm" data-export="csv">Exportar doses e check-ins (CSV)</button><button class="btn sm danger" data-wipe>Apagar todos os meus dados</button></div></div>
+ <div class="card"><h3>Segurança</h3><p>O RITMA é uma ferramenta de acompanhamento e educação. Não diagnostica, não prescreve e não orienta mudanças de dose, pausas ou interrupções.</p><button class="btn sm" data-safety>Quando procurar ajuda</button> <button class="btn sm" data-rerun>Rever o app do início</button></div>
+ </div></div></div>`}
+function vMais(){return`<div class="band"><div class="wrap"><div class="pagehead"><h1>${STAR}Mais</h1></div><div class="quick">${NAV.filter(n=>!['hoje','curva','cal'].includes(n[0])).map(([k,l,i])=>`<button class="tile" data-go="${k}">${i}${l}</button>`).join('')}</div></div></div>`}
+
+function profileSheet(){const p=prof()||{};S.ob={...p};
+ const f=openSheet('Editar perfil',`${OBS[1].h}${OBS[2].h}<label class="toggle"><span>Registrar condições de saúde e outros medicamentos</span><input type="checkbox" name="consentHealth"></label>${OBS[3].h}`,async(v,form)=>{const ch=form.querySelector('[name=consentHealth]').checked;
+  await save({...p,age:num(v.age),weight:num(v.weight),height:num(v.height),sex:v.sex||'',wake:v.wake,bed:v.bed,sleepQual:v.sleepQual||'',meals:v.meals||'',exFreq:v.exFreq||'',cafHabit:v.cafHabit||'',alcohol:v.alcohol||'',consentHealth:ch,otherMeds:ch?v.otherMeds||'':'',conditions:ch?v.conditions||'':''})});
+ Object.entries(p).forEach(([k,v])=>f.querySelectorAll(`[name="${k}"]`).forEach(el=>{if(el.type==='radio')el.checked=el.value===v;else if(el.type==='checkbox')el.checked=!!v;else if(v!=null)el.value=v}))}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-close]');if(!b)return;const D=b.dataset;
+ if(D.close!==undefined){closeSheet();return}
+ if(D.go){if(D.go==='onboard'){S.obStep=0;S.ob={}}go(D.go);if(D.go==='onboard')fillOb();return}
+ if(D.quick!==undefined)return quick();
+ if(D.form){closeSheet();return openForm(D.form)}
+ if(D.ob){S.obStep=Math.max(0,S.obStep-1);render();fillOb();return}
+ if(D.mark){const d=S.d[D.id];if(d){await save({...d,[D.mark]:Date.now()});toast(D.mark==='onsetT'?'Anotado: início percebido.':'Anotado: fim percebido.')}return}
+ if(D.edit){const x=S.d[D.edit];if(!x)return;if(x.type==='med')return openForm('med',x);return openForm(x.type,x)}
+ if(D.del){const x=S.d[D.del];return confirmBox('Este registro será apagado de todos os seus aparelhos e sai do calendário, gráficos e estatísticas.',()=>del(D.del))}
+ if(D.arch){const m=S.d[D.arch];return save({...m,archived:!m.archived})}
+ if(D.dismiss){try{localStorage.setItem('ritma_dis_'+dk(Date.now())+D.dismiss,'1')}catch{}return render()}
+ if(D.period){if(D.period==='today'){await addPeriod(dk(Date.now()));return toast('Anotado: início da menstruação hoje.')}return openSheet('Início da menstruação',`<label class="f">Primeiro dia<input name="d" type="date" value="${dk(Date.now())}" required></label>`,async v=>{await addPeriod(v.d);toast('Anotado.')})}
+ if(D.delperiod){const p=all('period').find(x=>x.date===D.delperiod);if(p)await del(p.id);return}
+ if(D.remedit){const N=NS(),r=D.remedit==='new'?{id:nid('r'),txt:'',time:'09:00',days:'Todos os dias',on:true}:N.reminders.find(x=>x.id===D.remedit);const isNew=D.remedit==='new';
+  return openSheet(isNew?'Novo lembrete':'Editar lembrete',`<label class="f">Texto<input name="txt" value="${esc(r.txt)}" required placeholder="ex.: Revise sua lista de tarefas"></label><div class="two"><label class="f">Horário<input name="time" type="time" value="${esc(r.time)}" required></label></div><fieldset><legend>Quando</legend>${chips('days',['Todos os dias','Dias úteis','Fim de semana'],'radio',r.days)}</fieldset>`,async v=>{const s2=S.d.settings||{id:'settings',type:'settings'},nr={...r,txt:v.txt,time:v.time,days:v.days||'Todos os dias'};await save({...s2,notif:{...N,reminders:isNew?N.reminders.concat([nr]):N.reminders.map(x=>x.id===r.id?nr:x)}})},{extra:isNew?'':`<button type="button" class="btn ghost danger" data-remdel="${esc(r.id)}">Apagar</button>`})}
+ if(D.import!==undefined)return importSheet();
+ if(D.remsug!==undefined){const x=remSuggest()[+D.remsug];if(!x)return;const N=NS(),s2=S.d.settings||{id:'settings',type:'settings'};await save({...s2,notif:{...N,reminders:N.reminders.concat([{id:nid('r'),txt:x.txt,time:x.time,days:x.days,on:true}])}});return toast('Lembrete adicionado: '+x.txt)}
+ if(D.remdel){const N=NS(),s2=S.d.settings||{id:'settings',type:'settings'};closeSheet();return save({...s2,notif:{...N,reminders:N.reminders.filter(x=>x.id!==D.remdel)}})}
+ if(D.info){const m=S.d[D.info];return openSheet('Sobre: '+m.name,infoHtml(m),null)}
+ if(D.rerun!==undefined){S.ob={...prof(),consent:true};S.obStep=0;go('onboard');fillOb();return}
+ if(D.enter!==undefined){seen();return go('hoje')}
+ if(D.rmmed){const m=S.d[D.rmmed],n=all('dose').filter(d=>d.medId===m.id).length;
+  return openSheet('Remover '+m.name,`<p>${n?`Este remédio tem <b>${n} dose${n>1?'s':''}</b> registrada${n>1?'s':''}.`:'Este remédio ainda não tem doses registradas.'}</p><p class="small muted">Se você cadastrou por engano, apague tudo. Se parou de tomar ou trocou de remédio, arquive: ele sai das telas e dos lembretes, mas o histórico fica no calendário e nos insights.</p>`,null,{extra:`${m.archived?'':`<button type="button" class="btn" data-archmed="${m.id}">Arquivar (manter histórico)</button>`}<button type="button" class="btn pri danger" data-delmedall="${m.id}">Apagar remédio${n?' e '+n+' dose'+(n>1?'s':''):''}</button>`})}
+ if(D.archmed){const m=S.d[D.archmed];closeSheet();await save({...m,archived:true,endedAt:dk(Date.now())});return toast(m.name+' arquivado. O histórico continua no calendário.')}
+ if(D.delmedall){const id=D.delmedall,nm=S.d[id]?.name;closeSheet();for(const d of all('dose').filter(d=>d.medId===id))await del(d.id);for(const p of all('pause').filter(p=>p.medId===id))await del(p.id);await del(id);return toast(nm+' foi apagado.')}
+ if(D.dosechg){const m=S.d[D.dosechg];return openSheet('Alterar dose — '+m.name,`<p class="small muted">Registre a nova dose definida pelo seu médico. As doses antigas continuam no histórico com o valor que você tomou.</p><div class="two"><label class="f">Dose atual<input value="${esc(m.dose)} mg" disabled></label><label class="f">Nova dose (mg)<input name="nd" type="number" step="0.5" required></label><label class="f">A partir de<input name="dt" type="date" value="${dk(Date.now())}" required></label><label class="f">Novos horários<input name="tm" value="${esc((m.times||[]).join(', '))}"></label></div><label class="f">Observação (ex.: orientação do médico)<textarea name="note" rows="2"></textarea></label>`,async v=>{const tm=String(v.tm||'').split(',').map(x=>x.trim()).filter(x=>/^\d{1,2}:\d{2}$/.test(x)).map(x=>x.padStart(5,'0'));await save({...m,dose:num(v.nd),times:tm.length?tm:m.times,hist:(m.hist||[]).concat([{date:v.dt,txt:`dose ${m.dose} → ${num(v.nd)} mg`,note:v.note||''}])});toast('Dose atualizada.')})}
+ if(D.switch){const old=S.d[D.switch];const f=openSheet('Trocar '+old.name+' por…',`<p class="small muted">${esc(old.name)} será arquivado (o histórico fica) e o novo remédio passa a valer a partir da data abaixo.</p>${medFields({ref:'oros'})}<div class="two"><label class="f">A partir de<input name="dt" type="date" value="${dk(Date.now())}" required></label></div>`,async v=>{const nm=medFrom(v,nid('med'),all('med').length);nm.hist=[{date:v.dt,txt:`substituiu ${old.name} ${old.dose} mg`,note:''}];await save({...old,archived:true,endedAt:v.dt,hist:(old.hist||[]).concat([{date:v.dt,txt:`substituído por ${nm.name} ${nm.dose} mg`,note:''}])});await save(nm);toast('Troca registrada.')});bindMedForm(f);return}
+ if(D.cd!==undefined){S.curveDay=D.cd==='0'?dk(Date.now()):dk(at(S.curveDay,'12:00')+(+D.cd)*24*H);return render()}
+ if(D.curveday){S.curveDay=D.curveday;return go('curva')}
+ if(D.cm!==undefined){const M=S.calM;S.calM=D.cm==='0'?new Date():S.calYear?new Date(M.getFullYear()+(+D.cm),M.getMonth(),1):new Date(M.getFullYear(),M.getMonth()+(+D.cm),1);if(D.cm==='0')S.calSel=dk(Date.now());return render()}
+ if(D.cy!==undefined){S.calYear=!S.calYear;return render()}
+ if(D.month){S.calM=new Date(S.calM.getFullYear(),+D.month,1);S.calYear=false;return render()}
+ if(D.day){S.calSel=D.day;return render()}
+ if(D.cat){S.labCat=+D.cat;return render()}
+ if(D.water!==undefined){await save({id:nid('water'),type:'water',ml:250,t:Date.now()});return toast('+250 ml de água.')}
+ if(D.limits!==undefined){const p=prof();return openSheet('Cafeína: seus limites',`<p class="small muted">Use um limite definido com um profissional de saúde. Sem limite pessoal, o RITMA usa como referência os 400 mg/dia para adultos saudáveis.</p><div class="two"><label class="f">Limite pessoal (mg/dia)<input name="lim" type="number" value="${esc(p.cafLimit||'')}"></label><label class="f">Evitar cafeína depois das<input name="cut" type="time" value="${esc(p.cafCutoff||'14:00')}"></label></div>`,async v=>save({...p,cafLimit:num(v.lim),cafCutoff:v.cut}))}
+ if(D.ntimes!==undefined){const s=S.d.settings||{id:'settings',type:'settings'};return save({...s,notif:{...NS(),checkinTimes:$('#ckt').value.split(',').map(x=>x.trim()).filter(x=>/^\d{1,2}:\d{2}$/.test(x)).map(x=>x.padStart(5,'0')),summaryTime:$('#smt').value||'21:30'}}).then(()=>toast('Horários salvos.'))}
+ if(D.ics==='rem'){const today=dk(Date.now()),ev=(NS().reminders||[]).filter(r=>r.on).map(r=>({t:at(today,r.time),txt:r.txt,rr:r.days}));if(!ev.length)return toast('Nenhum lembrete ativo.');return offer('ritma-lembretes-pessoais.ics',ics(ev,false))}
+ if(D.ics==='facts'){const ev=[];for(let i=0;i<14;i++)ev.push(...evs(dk(Date.now()+i*24*H)).filter(e=>e.k==='fact'&&e.t>Date.now()));if(!ev.length)return toast('Ative as curiosidades primeiro.');return offer('ritma-curiosidades.ics',ics(ev,false))}
+ if(D.ics){const today=dk(Date.now());if(D.ics==='daily'){const ev=[];meds().forEach(m=>(m.times||[]).forEach(tm=>ev.push({t:at(today,tm),txt:`Horário de ${m.name} ${m.dose} mg`})));if(!ev.length)return toast('Cadastre horários nos seus medicamentos primeiro.');return offer('ritma-lembretes-diarios.ics',ics(ev,true))}
+  const ev=evs(today).filter(x=>['onset','peak','decline','end'].includes(x.k)&&x.t>Date.now());if(!ev.length)return toast('Registre a dose de hoje para exportar as fases.');return offer('ritma-fases-hoje.ics',ics(ev,false))}
+ if(D.export){if(D.export==='json')return offer('ritma-dados.json',JSON.stringify({exportadoEm:new Date().toISOString(),registros:Object.values(S.d)},null,2));
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['tipo','data','hora','medicamento','mg','comida','inicio_sentido','fim_sentido',...MET.map(m=>m[1]),'efeitos','observacao'].map(q).join(',')];
+  all('dose').forEach(d=>rows.push(['dose',dk(d.t),hm(d.t),S.d[d.medId]?.name,d.mg,d.food,d.onsetT?hm(d.onsetT):'',d.endT?hm(d.endT):'',...MET.map(()=>''),'',d.note].map(q).join(',')));
+  all('check').forEach(c=>rows.push(['check-in',dk(c.t),hm(c.t),'','','','','',...MET.map(([k])=>c.s?.[k]??''),(c.adverse||[]).join('; '),c.note].map(q).join(',')));
+  return offer('ritma-doses-checkins.csv','﻿'+rows.join('\n'))}
+ if(D.wipe!==undefined)return confirmBox('Todos os seus registros, medicamentos e perfil serão apagados de todos os aparelhos. Isso não pode ser desfeito. Exporte antes se quiser guardar.',async()=>{try{await sb.from('entries').delete().eq('user_id',uid)}catch{}S.d={};S.view='welcome';render();toast('Seus dados foram apagados.')},'Apagar tudo');
+ if(D.safety!==undefined)return safety();
+ if(D.profile!==undefined)return profileSheet();
+ if(D.pushon!==undefined)return enablePush();
+ if(D.pushoff!==undefined)return disablePush();
+ if(D.pushtest!==undefined)return pushTest();
+ if(D.desknotif!==undefined){try{const p=await Notification.requestPermission();toast(p==='granted'?'Notificações ativadas.':'Permissão não concedida.');render()}catch{toast('Não foi possível ativar agora.')}return}
+ if(D.install!==undefined){if(!deferredInstall)return toast('Use o ícone de instalar na barra de endereço do Chrome.');deferredInstall.prompt();return}
+ if(D.am){S.authMode=D.am;return render()}
+ if(D.logout!==undefined){await sb.auth.signOut(D.logout==='all'?{scope:'global'}:{scope:'local'});return}
+ if(D.pwchange!==undefined)return openSheet('Trocar senha',`<label class="f">Nova senha<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label class="f">Confirme<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label>`,async v=>{if(v.pw!==v.pw2){toast('As senhas não conferem.');return false}const {error}=await sb.auth.updateUser({password:v.pw});if(error){toast(authErr(error));return false}toast('Senha alterada.')})
+ if(D.restore!==undefined)return openSheet('Importar backup',`<label class="f">Arquivo ritma-dados.json<input type="file" name="file" accept=".json" required></label><p class="small muted">Registros com o mesmo identificador são atualizados; nada é duplicado.</p>`,async(v,f)=>{const fl=f.querySelector('[name=file]').files[0];try{const n=await restoreBackup(fl);toast(n+' registros importados.')}catch(e){toast('Não consegui importar: '+(e.message||'arquivo inválido'));return false}},{submit:'Importar'})
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.n){const s=S.d.settings||{id:'settings',type:'settings'};save({...s,notif:{...NS(),[t.dataset.n]:t.checked}});return}
+ if(t.dataset.pf){const p=prof();save({...p,[t.dataset.pf]:t.checked});return}
+ if(t.dataset.remon){const s2=S.d.settings||{id:'settings',type:'settings'};save({...s2,notif:{...NS(),reminders:NS().reminders.map(r=>r.id===t.dataset.remon?{...r,on:t.checked}:r)}});return}
+ if(t.name==='fpd'&&!t.closest('#sf')){const s2=S.d.settings||{id:'settings',type:'settings'};save({...s2,notif:{...NS(),factsPerDay:+t.value}});return}
+ if(t.id==='cday'&&t.value){S.curveDay=t.value;render()}});
+document.addEventListener('submit',e=>{if(e.target.id==='authf'){e.preventDefault();authSubmit(e.target);return}if(e.target.id==='obf'){e.preventDefault();if(e.target.reportValidity())obNext(e.target)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+
+/* ---------- notificações push ---------- */
+S.pushState='checking';
+const FN=()=>RITMA_CONFIG.url+'/functions/v1/ritma-push',FNH=()=>({Authorization:'Bearer '+RITMA_CONFIG.key,apikey:RITMA_CONFIG.key});
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const hsh=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return(h>>>0).toString(36)};
+async function swReg(){try{let r=await navigator.serviceWorker.getRegistration();if(!r)r=await Promise.race([navigator.serviceWorker.register('sw.js'),new Promise(z=>setTimeout(()=>z(null),5000))]);return r||null}catch{return null}}
+async function pushCheck(){let st='unsupported';try{if('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window){if(isIOS&&!standalone())st='needs-home';else{const r=await swReg();if(!r)throw 0;const sub=await r.pushManager.getSubscription();st=sub?'on':Notification.permission==='denied'?'denied':'off'}}else if(isIOS&&!standalone())st='needs-home'}catch{st=isIOS&&!standalone()?'needs-home':'unsupported'}S.pushState=st;if(S.view==='notif'||S.view==='hoje')render();return st}
+async function enablePush(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){S.pushState=perm==='denied'?'denied':'off';render();return toast('Permissão de notificação não concedida.')}
+ const {pub}=await fetch(FN()+'?pub=1',{headers:FNH()}).then(r=>r.json());const r=await swReg();if(!r)throw new Error('o app precisa ser recarregado');
+ let sub=await r.pushManager.getSubscription();if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(pub)});
+ await ensureSession();const {error}=await sb.from('push_subs').upsert({user_id:uid,endpoint:sub.endpoint,sub:sub.toJSON(),device:navigator.userAgent.slice(0,140)},{onConflict:'user_id,endpoint'});if(error)throw error;
+ S.pushState='on';await syncPushQueue(true);render();toast('Notificações ativadas neste aparelho. Elas chegam mesmo com o RITMA fechado.')}catch(e){toast('Não consegui ativar: '+(e.message||'erro'));pushCheck()}}
+async function disablePush(){try{const r=await swReg(),sub=await r.pushManager.getSubscription();if(sub){await ensureSession();await sb.from('push_subs').delete().eq('user_id',uid).eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch{}S.pushState='off';render();toast('Notificações desativadas neste aparelho.')}
+let pqTimer=null,pqLast='';function schedulePushSync(){clearTimeout(pqTimer);pqTimer=setTimeout(()=>syncPushQueue(),3000)}
+async function syncPushQueue(force){if(!uid||S.mode!=='cloud'||!prof())return;const now=Date.now(),ev=[];
+ [dk(now),dk(now+24*H)].forEach(d=>ev.push(...evs(d)));
+ const rows=ev.filter(e=>e.t>now+30e3&&e.t<now+36*H).filter(e=>!(e.k==='dose'&&all('dose').some(d=>d.medId===e.med&&Math.abs(d.t-e.t)<3*H))).map(e=>({user_id:uid,id:'q'+e.t+'_'+hsh(e.k+e.txt),at:new Date(e.t).toISOString(),body:e.txt.slice(0,240),kind:e.k}));
+ const sig=rows.map(r=>r.id).join(',');if(!force&&sig===pqLast)return;
+ try{if(!(await ensureSession()))return;await sb.from('push_queue').delete().eq('user_id',uid).eq('sent',false).gte('at',new Date(now+30e3).toISOString());if(rows.length){const {error}=await sb.from('push_queue').upsert(rows,{onConflict:'user_id,id',ignoreDuplicates:true});if(error)throw error}pqLast=sig}catch(e){console.warn('push queue',e)}}
+async function pushTest(){try{await ensureSession();const t=Date.now()+15e3;const {error}=await sb.from('push_queue').upsert({user_id:uid,id:'test'+t,at:new Date(t).toISOString(),body:'Teste: as notificações do RITMA estão funcionando neste aparelho.',kind:'test'},{onConflict:'user_id,id'});if(error)throw error;toast('Teste agendado: a notificação chega em até 1 minuto. Pode fechar o app para conferir.')}catch(e){toast('Não consegui agendar o teste: '+(e.message||'erro'))}}
+setInterval(()=>{if(uid)syncPushQueue()},30*60e3);
+/* ---------- plataforma: Supabase + PWA ---------- */
+let sb=null,uid=null,chan=null,deferredInstall=null;S.authMode='login';
+const authErr=e=>{const m=(e&&e.message)||'';if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail pelo link que enviamos antes de entrar.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Tente entrar.';if(/Password should be/i.test(m))return'A senha precisa ter pelo menos 8 caracteres.';if(/rate limit/i.test(m))return'Muitas tentativas. Aguarde alguns minutos.';return m||'Algo deu errado. Tente de novo.'};
+function vAuth(){const M=S.authMode,T={login:['Entrar','Que bom te ver de novo.'],signup:['Criar conta','Seu diário pessoal de remédio, sono e atenção.'],forgot:['Esqueci a senha','Enviaremos um link para você criar uma nova senha.'],reset:['Nova senha','Escolha uma nova senha para a sua conta.']}[M];
+ return`<section class="welcome"><div class="l"><h1>RITMA<span>.</span></h1><h2>${T[0]}<br><em>${esc(T[1])}</em></h2>
+ <form id="authf" class="card" style="display:grid;gap:14px;max-width:440px">
+ ${M!=='reset'?`<label class="f">E-mail<input name="email" type="email" autocomplete="email" required></label>`:''}
+ ${M==='login'||M==='signup'||M==='reset'?`<label class="f">Senha<input name="pw" type="password" minlength="8" autocomplete="${M==='login'?'current-password':'new-password'}" required></label>`:''}
+ ${M==='signup'||M==='reset'?`<label class="f">Confirme a senha<input name="pw2" type="password" minlength="8" autocomplete="new-password" required></label>`:''}
+ <p id="authmsg" class="small" aria-live="polite" style="margin:0"></p>
+ <button class="btn pri">${M==='login'?'Entrar':M==='signup'?'Criar conta':M==='forgot'?'Enviar link':'Salvar nova senha'}</button>
+ <div class="row small">${M==='login'?'<button type="button" class="btn sm ghost" data-am="signup">Criar conta</button><button type="button" class="btn sm ghost" data-am="forgot">Esqueci a senha</button>':'<button type="button" class="btn sm ghost" data-am="login">Já tenho conta — entrar</button>'}</div></form>
+ <p class="small muted" style="max-width:440px">Seus dados de saúde ficam protegidos na sua conta. Em cada aparelho novo, o RITMA pede seu login.</p></div>
+ <div class="r" aria-hidden="true"><svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice"><defs><pattern id="ht3" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.6" fill="#17110d" opacity=".35"/></pattern></defs><rect width="600" height="700" style="fill:var(--acc)"/><rect width="600" height="700" fill="url(#ht3)"/><circle cx="300" cy="330" r="210" fill="#efc05a"/><path d="M-20 560 C 90 560 140 200 270 200 S 420 470 500 480 S 580 490 640 490" fill="none" stroke="#f6f2eb" stroke-width="16" stroke-linecap="round"/><path d="M120 120l14 30 33 4-24 23 6 33-29-16-29 16 6-33-24-23 33-4z" fill="#f5a9cf" style="filter:blur(3px)"/></svg></div></section>`}
+async function authSubmit(f){const v=Object.fromEntries(new FormData(f)),msg=$('#authmsg'),M=S.authMode;msg.textContent='…';
+ if((M==='signup'||M==='reset')&&v.pw!==v.pw2){msg.textContent='As senhas não conferem.';return}
+ try{let r;
+  if(M==='login'){r=await sb.auth.signInWithPassword({email:v.email,password:v.pw})}
+  else if(M==='signup'){r=await sb.auth.signUp({email:v.email,password:v.pw,options:{emailRedirectTo:location.origin}});if(!r.error&&!r.data.session){msg.textContent='Conta criada! Abra o e-mail que enviamos e clique no link de confirmação; depois entre aqui.';S.authMode='login';return}}
+  else if(M==='forgot'){r=await sb.auth.resetPasswordForEmail(v.email,{redirectTo:location.origin});if(!r.error){msg.textContent='Se esse e-mail tiver conta, o link chega em instantes.';return}}
+  else{r=await sb.auth.updateUser({password:v.pw});if(!r.error){toast('Senha alterada.');S.authMode='login';const {data}=await sb.auth.getSession();if(data.session)startUser(data.session.user);return}}
+  if(r.error)msg.textContent=authErr(r.error)}catch(e){msg.textContent=authErr(e)}}
+// camada de dados com a mesma interface usada pelo app
+const obKey=()=>'ritma_outbox_'+uid;
+const obGet=()=>{try{return JSON.parse(localStorage.getItem(obKey())||'{}')}catch{return{}}};
+const obSet=o=>{try{localStorage.setItem(obKey(),JSON.stringify(o))}catch{}};
+async function ensureSession(){let {data}=await sb.auth.getSession();if(!data.session||data.session.user.id!==uid||(data.session.expires_at||0)*1000<Date.now()+60e3){const r=await sb.auth.refreshSession();data={session:r.data?.session}}return !!data.session}
+async function writeOp(op){for(let k=0;k<2;k++){if(!(await ensureSession())){if(k)break;continue}
+  const q=op.del?sb.from('entries').delete().eq('user_id',uid).eq('id',op.id):sb.from('entries').upsert({user_id:uid,id:op.id,type:op.data.type||'',data:op.data,updated_at:op.at},{onConflict:'user_id,id'});
+  const {error}=await q;if(!error)return true;if(!/permission|JWT|jwt|42501|PGRST30/.test((error.message||'')+(error.code||'')))throw error;await sb.auth.refreshSession()}
+ return false}
+async function queueOp(op){schedulePushSync();const o=obGet();o[op.id]=op;obSet(o);syncLabel();const ok=await writeOp(op).catch(()=>false);if(ok){const o2=obGet();if(o2[op.id]?.at===op.at){delete o2[op.id];obSet(o2)}syncLabel();return}syncLabel();throw new Error('pendente')}
+let flushing=false;async function flushOutbox(){if(flushing||!uid)return;flushing=true;try{const o=obGet();for(const op of Object.values(o)){const ok=await writeOp(op).catch(()=>false);if(ok){const o2=obGet();if(o2[op.id]?.at===op.at)delete o2[op.id];obSet(o2)}else break}}finally{flushing=false;syncLabel()}}
+function mkCol(){return{doc:id=>({set:async rest=>queueOp({id,data:rest,at:new Date().toISOString()}),delete:async()=>queueOp({id,del:true,at:new Date().toISOString()})})}}
+async function loadAll(){const m={};for(let i=0;;i+=1000){const {data,error}=await sb.from('entries').select('id,type,data').eq('user_id',uid).range(i,i+999);if(error)throw error;data.forEach(r=>m[r.id]={...r.data,id:r.id,type:r.type||r.data.type});if(data.length<1000)break}return m}
+async function startUser(user){if(uid===user.id&&S.mode==='cloud')return;uid=user.id;S.email=user.email;col=mkCol();S.mode='loading';render();
+ try{S.d=await loadAll();S.mode='cloud'}catch(e){S.mode='cloud';S.d={};toast('Não consegui carregar seus dados agora: '+(e.message||'erro'))}
+ Object.values(obGet()).forEach(op=>{if(op.del)delete S.d[op.id];else S.d[op.id]={...op.data,id:op.id}});fixC(S.d);flushOutbox();
+ if(chan)sb.removeChannel(chan);chan=sb.channel('ritma-'+uid).on('postgres_changes',{event:'*',schema:'public',table:'entries',filter:'user_id=eq.'+uid},p=>{const pid=p.new?.id||p.old?.id;if(pid&&obGet()[pid])return;if(p.eventType==='DELETE'){if(p.old?.id)delete S.d[p.old.id]}else{const r=p.new;S.d[r.id]={...r.data,id:r.id,type:r.type||r.data.type};fixC(S.d)}if(S.view!=='onboard'&&S.view!=='auth')render()}).subscribe();
+ if(S.view==='auth')S.view='hoje';ready();pushCheck();setTimeout(()=>syncPushQueue(true),1500)}
+function signedOut(){uid=null;S.d={};S.mode='auth';S.email='';if(chan){sb.removeChannel(chan);chan=null}S.view='auth';S.authMode=S.authMode==='reset'?'reset':'login';render()}
+async function restoreBackup(file){const j=JSON.parse(await file.text()),arr=Array.isArray(j)?j:(j.registros||Object.values(j));let n=0;const rows=arr.filter(x=>x&&x.id&&x.type).map(x=>{const {id,...rest}=x;return{user_id:uid,id,type:x.type,data:rest,updated_at:new Date().toISOString()}});
+ for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('entries').upsert(rows.slice(i,i+200),{onConflict:'user_id,id'});if(error)throw error;n+=rows.slice(i,i+200).length}S.d=fixC(await loadAll());render();return n}
+function setupPWA(){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;S.canInstall=true;const h='<button class="btn sm pri" data-install>Instalar no computador</button>',f=()=>['#inst1','#instA','#instN'].forEach(s2=>{const el=$(s2);if(el&&!el.innerHTML)el.innerHTML=h});f();new MutationObserver(f).observe($('#main'),{childList:true});toast('Você já pode instalar o RITMA neste computador: use o botão “Instalar no computador”.')});
+ window.addEventListener('appinstalled',()=>{deferredInstall=null;S.canInstall=false;toast('RITMA instalado! Abra pelos seus aplicativos.')})}
+/* ---------- inicialização ---------- */
+(async()=>{setupPWA();
+ if(!window.supabase||!window.RITMA_CONFIG||/__/.test(RITMA_CONFIG.url)){$('#main').innerHTML='<div class="band"><p class="note">Configuração do servidor ausente (config.js).</p></div>';return}
+ sb=supabase.createClient(RITMA_CONFIG.url,RITMA_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'ritma-auth',lock:async(n,t,fn)=>await fn()}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&uid){flushOutbox();syncPushQueue()}});window.addEventListener('online',()=>{if(uid)flushOutbox()});
+ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){S.authMode='reset';S.mode='auth';S.view='auth';render();return}if(ev==='SIGNED_OUT'){signedOut();return}if(session&&S.authMode!=='reset')setTimeout(()=>startUser(session.user),0)});
+ const {data}=await sb.auth.getSession();if(data.session&&!/type=recovery/.test(location.hash))startUser(data.session.user);else if(!/type=recovery/.test(location.hash))signedOut();
+})();
+}
+</script>
+
+</body>
+</html>
